@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: checkout-ab
+  namespace: argocd
+  labels: { finops.io/experiment: "true" }
+spec:
+  project: default
+  destination: { server: https://kubernetes.default.svc, namespace: contention }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+  source:
+    repoURL: https://github.com/hyunsuhahaha/k8s-finops-optimizer.git
+    targetRevision: main
+    path: deploy/charts/testapp
+    helm:
+      releaseName: checkout-ab
+      valueFiles: [../../experiments/checkout-ab/values.yaml]

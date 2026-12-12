@@ -1,4 +1,4 @@
-﻿# CPU-contention generator for the failure experiment. Not registered with the optimizer.
+# CPU-contention generator for the failure experiment. Not registered with the optimizer.
 # replicaCount is raised only while the experiment runs (via Git, so Argo CD self-heal agrees).
 replicaCount: 6
 env:
@@ -12,4 +12,7 @@ resources:
     cpu: 1000m
     memory: 64Mi
 nodeSelector:
-  kubernetes.io/hostname: k3d-finops-agent-0
+  kubernetes.io/hostname: k3d-exp-0
+# dedicated experiment node (2 physical cores via cpuset, tainted so only experiment pods land here)
+tolerations:
+  - { key: finops.io/experiment, operator: Exists, effect: NoSchedule }

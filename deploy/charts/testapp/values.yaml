@@ -1,4 +1,4 @@
-﻿image:
+image:
   repository: finops/testapp
   tag: 0.2.0
   pullPolicy: IfNotPresent
@@ -12,6 +12,7 @@ resources:
     cpu: 500m
     memory: 256Mi
 nodeSelector: {}
+tolerations: []
 hpa:
   enabled: false
   minReplicas: 1

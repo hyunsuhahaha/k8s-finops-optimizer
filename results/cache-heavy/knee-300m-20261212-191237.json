@@ -1,0 +1,1 @@
+{"label":"knee-300m","target":"http://cache-heavy.workloads.svc.cluster.local/","rateRps":115,"duration":"2m","start":"2026-12-12T10:10:33.380Z","end":"2026-12-12T10:12:33.380Z","throughputRps":115.00833333333334,"p50Ms":49.209372,"p95Ms":93.456476,"p99Ms":147.096309,"errorRate":0,"requests":13801,"droppedIterations":0,"cpuRequest":"300m","memRequest":"256Mi"}

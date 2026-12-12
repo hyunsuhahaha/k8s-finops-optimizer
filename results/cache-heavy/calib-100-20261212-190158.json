@@ -1,0 +1,1 @@
+{"label":"calib-100","target":"http://cache-heavy.workloads.svc.cluster.local/","rateRps":100,"duration":"45s","start":"2026-12-12T10:01:09.726Z","end":"2026-12-12T10:01:54.726Z","throughputRps":100,"p50Ms":36.6047505,"p95Ms":71.88665835,"p99Ms":87.07548331000001,"errorRate":0,"requests":4500,"droppedIterations":0,"cpuRequest":"400m","memRequest":"320Mi"}

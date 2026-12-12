@@ -44,5 +44,35 @@ PR #2 (closed) purely from GitHub + Argo CD + the cluster.
    idle data) was closed as "evidence invalidated" and `GOMEMLIMIT=250MiB` was set through Git first.
    Lesson: validate that the baseline is healthy before attributing a failure to the optimization.
 
-## E5 — Failure path under CPU contention
-See below (filled in when run).
+## E5 — Failure path under CPU contention (cache-heavy, PRs #3 and #4)
+Setup (all via Git except the node limit): agent node container limited to 2 CPUs (`docker update --cpus 2`),
+4 × `noisy-neighbor` pods burning 1000m each on that node, `cache-heavy` pinned there, k6 pinned to the server node.
+
+| Step | Result |
+|---|---|
+| PR #3 from an idle window | CPU P95 22m → step-limited 400m→300m, 320Mi→256Mi |
+| Calibration (45 s each, 400m) | 20–100 rps: P95 26–72 ms, 0 errors; 120 rps: P95 169 ms (saturation knee ≈100–120 rps) |
+| Re-analysis after the load peak | **Underprovisioned** (CPU P95 523m > 400m): the optimizer itself would now refuse the reduction |
+| Merge #3 anyway (deliberate) → Argo CD | applied in 61 s |
+| Validation 100 rps, 2 m | before P95 71.5 ms / after 73.6 ms, 0 errors → **passed** |
+| Revert via `POST /api/prs/3/revert` → PR #4 | diff restores exactly 400m/320Mi; merged → Argo CD restored live requests in 51 s |
+| A/B at the knee, 115 rps | 300m: P95 93.5 ms · 400m: P95 170.6 ms (0 errors both) |
+
+**Outcome: a performance failure caused by the request reduction was _not_ reproduced.** With a node-wide CFS
+quota, whole-node throttling dominates latency, and run-to-run noise near the knee (~2×) exceeds any effect of a
+25 % cpu.weight change. The revert path (PR #4 → Argo CD restore) was exercised for real, but no run produced a
+genuine validation failure. The earlier "failures" (E4) were app configuration bugs.
+
+Findings to act on:
+- A recommendation made before a peak is seen can be wrong. The optimizer detects this on re-analysis, but an
+  **already-open PR is not re-checked**. Next step: re-evaluate open PRs and comment "evidence changed".
+- Single-run validation near saturation is too noisy; use ≥3 alternating runs and compare distributions.
+- A reliable failure demo needs contention where weights matter (no node-wide quota, enough neighbor demand to
+  saturate the node's real cores). Not done locally, to avoid saturating the laptop.
+
+Teardown: neighbors scaled to 0 via Git; `docker update --cpus 0` removed the node limit.
+
+## Git authorship note
+Commits up to `8509360` were made with the global git email, which GitHub maps to a different account
+(`sufkdkes`). All authentication (push, PRs, API) used `hyunsuhahaha`. The repo-local identity is now the
+`hyunsuhahaha` noreply address.

@@ -60,6 +60,14 @@ export interface PRStatus {
   validations: { result: ValidationResult; url: string; created: string }[]
 }
 
+export interface Config {
+  demoMode: boolean
+  github: { owner: string; repo: string; base: string }
+  policy: Record<string, string | number>
+  validation: { minThroughputRatio: number; maxP95IncreaseRatio: number; maxP95Ms: number; maxErrorRate: number }
+  workloads: { namespace: string; deployment: string; valuesFile: string; chartPath: string; argoApp: string; containers: Record<string, string> }[]
+}
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const r = await fetch(path, {
     method,
@@ -72,6 +80,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 export const api = {
+  config: () => call<Config>('GET', '/api/config'),
   overview: () => call<Overview>('GET', '/api/overview'),
   workload: (ns: string, name: string) => call<{ analysis: Analysis; series: TimeSeries[] }>('GET', `/api/workloads/${ns}/${name}`),
   optimize: (ns: string, name: string, gitRevision?: string) =>
@@ -79,7 +88,3 @@ export const api = {
   prs: () => call<PRStatus[]>('GET', '/api/prs'),
   revert: (n: number, reason: string) => call<{ pr: PR }>('POST', `/api/prs/${n}/revert`, { reason }),
 }
-
-export const mi = (b: number) => `${Math.round(b / 1048576)}Mi`
-export const m = (c: number) => `${Math.round(c)}m`
-export const pct = (x: number) => `${(x * 100).toFixed(0)}%`

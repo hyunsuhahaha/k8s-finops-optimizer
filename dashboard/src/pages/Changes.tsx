@@ -1,0 +1,156 @@
+import { useState } from 'react'
+import { api } from '../api'
+import type { PRStatus } from '../api'
+import { ago, cpu, mem, pct, span } from '../format'
+import { L } from '../i18n'
+import type { Store } from '../store'
+import { LatencyDumbbell, Stepper } from '../viz/charts'
+import type { StepState } from '../viz/charts'
+
+// Fixed strings produced by the backend; anything unknown is shown as-is.
+const ko: Record<string, string> = {
+  Throughput: '처리량',
+  'P95 latency vs before': 'P95 지연 (변경 전 대비)',
+  'P95 latency SLO': 'P95 지연 SLO',
+  'Error rate': '오류율',
+  'No pod restarts': '파드 재시작 없음',
+  'No OOMKill': 'OOMKill 없음',
+  'CPU throttling (informational)': 'CPU 스로틀링 (참고용)',
+  'live requests match PR and rollout complete': '클러스터 값이 PR과 일치하고 롤아웃 완료',
+  'live requests differ from PR (superseded or not yet synced)': '클러스터 값이 PR과 다름 (이후 변경으로 대체됐거나 아직 동기화 전)',
+  'Single-machine k3d results are noisy and do not prove safety for all production conditions.': '단일 머신 k3d 결과는 편차가 크며, 모든 운영 조건에서의 안전을 증명하지 않습니다.',
+}
+const tr = (s?: string) => (s ? L(ko[s] ?? s, s) : s)
+
+function lifecycle(s: PRStatus, all: PRStatus[]): { label: string; state: StepState; note?: string }[] {
+  const merged = !!s.pr.merged_at
+  const closed = s.pr.state === 'closed' && !merged
+  const last = s.validations[s.validations.length - 1]?.result
+  const revertedBy = all.find((x) => x.meta?.revertOf === s.pr.number)
+  if (s.meta?.kind === 'revert') {
+    return [
+      { label: L('Revert PR', 'Revert PR'), state: 'done' },
+      { label: L('머지', 'Merged'), state: merged ? 'done' : closed ? 'fail' : 'wait' },
+      { label: L('Argo CD 동기화', 'Argo CD synced'), state: s.argo?.sync === 'Synced' && merged ? 'done' : 'wait' },
+      { label: L('원래 값 복원', 'Restored'), state: s.applied ? 'done' : merged ? 'wait' : 'skip', note: tr(s.appliedNote) },
+    ]
+  }
+  return [
+    { label: L('PR 생성', 'PR opened'), state: 'done' },
+    { label: closed ? L('머지 없이 닫힘', 'Closed without merge') : L('리뷰·머지', 'Reviewed & merged'), state: merged ? 'done' : closed ? 'fail' : 'wait' },
+    { label: L('Argo CD 반영', 'Argo CD applied'), state: merged && (s.applied || revertedBy) ? 'done' : merged ? 'wait' : 'skip', note: tr(s.appliedNote) },
+    { label: L('k6 검증', 'k6 validated'), state: last ? (last.passed ? 'done' : 'fail') : merged ? 'wait' : 'skip' },
+    { label: revertedBy ? L(`원복됨 (#${revertedBy.pr.number})`, `Reverted (#${revertedBy.pr.number})`) : L('유지', 'Kept'), state: revertedBy ? 'done' : merged && last?.passed ? 'done' : 'skip' },
+  ]
+}
+
+export function Changes({ store }: { store: Store }) {
+  const prs = store.prs.data
+  const cfg = store.config.data
+  const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
+  const [busy, setBusy] = useState<number>()
+  const revert = async (n: number) => {
+    const reason = prompt(L('원복 사유 (PR 본문에 들어갑니다)', 'Reason for revert (goes into the PR body)'), L('최적화 후 성능 검증 실패', 'post-optimization validation failed'))
+    if (!reason) return
+    setBusy(n)
+    try { const r = await api.revert(n, reason); setMsg({ ok: true, text: L(`Revert PR #${r.pr.number} 생성`, `Opened revert PR #${r.pr.number}`) }); store.reload() }
+    catch (e) { setMsg({ ok: false, text: (e as Error).message }) } finally { setBusy(undefined) }
+  }
+  const stateText = (s: PRStatus) => s.pr.merged_at ? L('머지됨', 'merged') : s.pr.state === 'open' ? L('열림', 'open') : L('닫힘', 'closed')
+  return (
+    <div className="page">
+      <div className="page-h">
+        <h1>{L('변경 이력', 'Changes')}</h1>
+        <p>{L('옵티마이저가 만든 모든 PR과 Argo CD 상태, 부하 테스트 결과입니다. DB 없이 GitHub, Argo CD, 클러스터에서 매번 다시 구성합니다.',
+          'Every optimizer PR, its Argo CD state and its load-test evidence. Rebuilt from GitHub, Argo CD and the cluster on each load — there is no database.')}</p>
+      </div>
+      {msg && <div className={`alert ${msg.ok ? 'ok' : 'crit'}`}>{msg.text}</div>}
+      {!prs ? <div className="sk sk-panel tall" /> : prs.length === 0 ? <div className="empty">{L('아직 옵티마이저 PR이 없습니다.', 'No optimizer PRs yet.')}</div> : (
+        <div className="prlist">
+          {prs.map((s) => {
+            const merged = !!s.pr.merged_at
+            const last = s.validations[s.validations.length - 1]
+            const revertedBy = prs.find((x) => x.meta?.revertOf === s.pr.number)
+            return (
+              <article key={s.pr.number} className="pr">
+                <header className="pr-h">
+                  <span className={`st ${merged ? 'ok' : s.pr.state === 'open' ? 'info' : 'muted'}`}>{stateText(s)}</span>
+                  <a href={s.pr.html_url} target="_blank" rel="noreferrer" className="pr-title">#{s.pr.number} {s.pr.title}</a>
+                  <span className="pr-meta">
+                    {ago(s.pr.created_at)}
+                    {merged && <> · {L(`${span(s.pr.created_at, s.pr.merged_at!)} 후 머지`, `merged after ${span(s.pr.created_at, s.pr.merged_at!)}`)}</>}
+                    {s.argo && <> · Argo CD {s.argo.sync}/{s.argo.health}</>}
+                  </span>
+                </header>
+                <Stepper steps={lifecycle(s, prs)} />
+                {s.meta && (
+                  <table className="data diff">
+                    <thead><tr><th>{L('컨테이너', 'Container')}</th><th>{L('항목', 'Resource')}</th><th>{L('변경 전', 'Before')}</th><th>{L('변경 후', 'After')}</th><th className="num">{L('변화', 'Change')}</th><th style={{ width: '30%' }} /></tr></thead>
+                    <tbody>
+                      {Object.entries(s.meta.containers).flatMap(([n, c]) => [
+                        <DiffRow key={n + 'c'} name={n} label="CPU requests" before={c.before.CPUMilli} after={c.after.CPUMilli} fmt={cpu} />,
+                        <DiffRow key={n + 'm'} name="" label="memory requests" before={c.before.MemBytes} after={c.after.MemBytes} fmt={mem} />,
+                      ])}
+                    </tbody>
+                  </table>
+                )}
+                {s.applied === false && s.appliedNote && <p className="dim small">{tr(s.appliedNote)}</p>}
+                {last && (
+                  <div className="validation">
+                    <div className="validation-h">
+                      <b>{L('부하 테스트 검증', 'Load-test validation')}</b>
+                      <span className="dim">{L(`${last.result.after.rateRps} rps · 각 ${last.result.after.duration} · ${s.validations.length}회`, `${last.result.after.rateRps} rps · ${last.result.after.duration} each side · ${s.validations.length} run(s)`)}</span>
+                      <span className={`st ${last.result.passed ? 'ok' : 'crit'}`}>{last.result.passed ? `✓ ${L('통과', 'passed')}` : `✕ ${L('실패', 'failed')}`}</span>
+                      <a href={last.url} target="_blank" rel="noreferrer" className="small">{L('PR 코멘트', 'PR comment')}</a>
+                    </div>
+                    <div className="validation-grid">
+                      <LatencyDumbbell v={last.result} maxRatio={cfg?.validation.maxP95IncreaseRatio ?? 1.5} sloMs={cfg?.validation.maxP95Ms ?? 250} />
+                      <table className="data">
+                        <tbody>
+                          <tr><td>{L('처리량', 'Throughput')}</td><td className="num">{last.result.before.throughputRps.toFixed(1)} → {last.result.after.throughputRps.toFixed(1)} rps</td></tr>
+                          <tr><td>{L('오류율', 'Error rate')}</td><td className="num">{pct(last.result.before.errorRate, 2)} → {pct(last.result.after.errorRate, 2)}</td></tr>
+                          {last.result.criteria.map((c) => (
+                            <tr key={c.name} title={c.detail}><td>{tr(c.name)}</td><td className="num"><span className={`st ${c.passed ? 'ok' : 'crit'}`}>{c.passed ? '✓' : '✕'}</span></td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {last.result.note && <p className="dim small">{tr(last.result.note)}</p>}
+                  </div>
+                )}
+                {merged && s.meta?.kind === 'optimize' && !revertedBy && (
+                  <div className="pr-actions">
+                    <button className={last && !last.result.passed ? 'primary danger' : ''} onClick={() => revert(s.pr.number)} disabled={busy === s.pr.number}>
+                      {busy === s.pr.number ? L('생성 중…', 'Opening…') : L('Revert PR 생성', 'Create revert PR')}
+                    </button>
+                  </div>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** One resource line: before/after numbers plus two thin bars on a shared scale. */
+function DiffRow({ name, label, before, after, fmt }: { name: string; label: string; before: number; after: number; fmt: (v: number) => string }) {
+  const max = Math.max(before, after) || 1
+  const d = (after - before) / before
+  return (
+    <tr>
+      <td>{name && <code>{name}</code>}</td>
+      <td className="dim">{label}</td>
+      <td>{fmt(before)}</td>
+      <td><b>{fmt(after)}</b></td>
+      <td className="num">{d > 0 ? '+' : ''}{(d * 100).toFixed(0)}%</td>
+      <td>
+        <div className="diffbars" title={`${fmt(before)} → ${fmt(after)}`}>
+          <span className="before" style={{ width: `${(before / max) * 100}%` }} />
+          <span className="after" style={{ width: `${(after / max) * 100}%` }} />
+        </div>
+      </td>
+    </tr>
+  )
+}

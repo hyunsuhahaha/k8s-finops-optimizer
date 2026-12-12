@@ -285,11 +285,35 @@ func (e *Engine) validateApplied(ctx context.Context, pr gitops.PR, meta *PRMeta
 		container = name
 	}
 	r := Compare(ctx, e.Prom, e.Cfg.Validation, meta.Namespace, meta.Deployment, w.CurrentRS, container, baseline, after)
+	confirm := ""
+	if d := e.Cfg.Validation.Auto.ConfirmDelay.Duration; !r.Passed && d > 0 {
+		// One bad run is not enough to call a change failed (or to open a revert PR): measure again.
+		first := after
+		log.Printf("auto-validation: PR #%d first run failed (p95 %.1f ms); confirming in %s", pr.Number, first.P95, d)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(d):
+		}
+		second, err := e.RunLoad(ctx, reg, "after-confirm")
+		if err != nil {
+			log.Printf("auto-validation: PR #%d confirmation run failed (will retry): %v", pr.Number, err)
+			return
+		}
+		r = Compare(ctx, e.Prom, e.Cfg.Validation, meta.Namespace, meta.Deployment, w.CurrentRS, container, baseline, second)
+		verdict := "confirmed the failure"
+		if r.Passed {
+			verdict = "passed, so the first run is treated as a transient"
+		}
+		confirm = fmt.Sprintf("First run failed (P95 %.1f ms, errors %.3f%%); a second run %s later %s. The table shows the second run. ",
+			first.P95, first.ErrorRate*100, d, verdict)
+	}
 	r.PR = pr.Number
 	if meta.Kind == "revert" {
 		r.Note = fmt.Sprintf("Revert check: compared with the baseline measured before PR #%d at the values this revert restores. "+
 			"Single-machine k3d results are noisy and do not prove safety for all production conditions.", basePR)
 	}
+	r.Note = confirm + r.Note
 	md := "_Automatic validation by finops-optimizer (k6 run from the optimizer pod)._\n\n" + r.Markdown()
 	if err := e.GH.Comment(ctx, pr.Number, md); err != nil {
 		log.Printf("auto-validation: posting result on PR #%d: %v", pr.Number, err)

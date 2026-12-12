@@ -110,7 +110,7 @@ Then the safety guard runs; any failed check blocks the PR (details in [docs/](d
 . .\scripts\env.ps1
 k3d cluster create finops --servers 1 --agents 1 --api-port 127.0.0.1:6550 --k3s-arg "--disable=traefik@server:0"
 docker build -t finops/testapp:0.2.0 testapp; k3d image import finops/testapp:0.2.0 -c finops
-docker build -f optimizer/Dockerfile -t finops/optimizer:0.4.1 .; k3d image import finops/optimizer:0.4.1 -c finops
+docker build -f optimizer/Dockerfile -t finops/optimizer:0.4.2 .; k3d image import finops/optimizer:0.4.2 -c finops
 $env:TF_VAR_gitops_repo_token = "<read token>"; $env:TF_VAR_optimizer_github_token = "<repo-scoped PR token>"
 terraform -chdir=infra/terraform init; terraform -chdir=infra/terraform apply
 kubectl -n finops-system port-forward svc/optimizer 18090:80   # dashboard: http://127.0.0.1:18090

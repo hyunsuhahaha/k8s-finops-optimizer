@@ -20,8 +20,15 @@ const ko: Record<string, string> = {
   'live requests differ from PR (superseded or not yet synced)': '클러스터 값이 PR과 다름 (이후 변경으로 대체됐거나 아직 동기화 전)',
   'Single-machine k3d results are noisy and do not prove safety for all production conditions.': '단일 머신 k3d 결과는 편차가 크며, 모든 운영 조건에서의 안전을 증명하지 않습니다.',
 }
-const tr = (s?: string) => {
+const tr = (s?: string): string | undefined => {
   if (!s) return s
+  const c = /^First run failed \(P95 ([\d.]+) ms, errors ([\d.]+)%\); a second run (\S+) later (confirmed the failure|passed)[^.]*\. The table shows the second run\. (.*)$/.exec(s)
+  if (c) {
+    const head = c[4] === 'passed'
+      ? `첫 측정은 실패(P95 ${c[1]}ms, 오류율 ${c[2]}%)했지만 ${c[3]} 뒤 재측정에서 통과해 일시적 현상으로 판단했습니다.`
+      : `첫 측정 실패(P95 ${c[1]}ms, 오류율 ${c[2]}%) 후 ${c[3]} 뒤 재측정에서도 실패해 실패로 확정했습니다.`
+    return L(`${head} 표는 재측정 결과입니다. ${tr(c[5]) ?? ''}`, s)
+  }
   const m = /^Revert check: compared with the baseline measured before PR #(\d+)/.exec(s)
   if (m) return L(`원복 확인: PR #${m[1]} 전에 측정한 기준값(이 원복이 되돌리는 값)과 비교했습니다. 단일 머신 k3d 결과는 편차가 크며, 모든 운영 조건에서의 안전을 증명하지 않습니다.`, s)
   return L(ko[s] ?? s, s)
@@ -49,7 +56,9 @@ function lifecycle(s: PRStatus, all: PRStatus[]): { label: string; state: StepSt
     { label: L('Argo CD 반영', 'Argo CD applied'), state: merged && (s.applied || revertedBy) ? 'done' : merged ? 'wait' : 'skip', note: tr(s.appliedNote) },
     { label: s.running === 'validation' ? L('k6 검증 중…', 'Validating…') : L('k6 검증', 'k6 validated'), state: last ? (last.passed ? 'done' : 'fail') : merged ? 'wait' : 'skip' },
     ...(s.autoRevertPr ? [{ label: L(`자동 원복 PR #${s.autoRevertPr}`, `Auto revert PR #${s.autoRevertPr}`), state: 'done' as StepState }] : []),
-    { label: revertedBy ? L(`원복됨 (#${revertedBy.pr.number})`, `Reverted (#${revertedBy.pr.number})`) : L('유지', 'Kept'), state: revertedBy ? 'done' : merged && last?.passed ? 'done' : 'skip' },
+    revertedBy && !revertedBy.pr.merged_at
+      ? { label: L(`원복 대기 (#${revertedBy.pr.number})`, `Revert pending (#${revertedBy.pr.number})`), state: 'wait' }
+      : { label: revertedBy ? L(`원복됨 (#${revertedBy.pr.number})`, `Reverted (#${revertedBy.pr.number})`) : L('유지', 'Kept'), state: revertedBy ? 'done' : merged && last?.passed ? 'done' : 'skip' },
   ]
 }
 

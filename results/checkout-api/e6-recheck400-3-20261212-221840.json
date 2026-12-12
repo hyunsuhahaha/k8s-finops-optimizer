@@ -1,0 +1,1 @@
+{"label":"e6-recheck400-3","target":"http://checkout-api.workloads.svc.cluster.local/","rateRps":80,"duration":"60s","start":"2026-12-12T13:17:37.344Z","end":"2026-12-12T13:18:37.344Z","throughputRps":80.01666666666667,"p50Ms":37.949287,"p95Ms":114.541497,"p99Ms":161.185048,"errorRate":0,"requests":4801,"droppedIterations":0,"cpuRequest":"400m","memRequest":"128Mi"}

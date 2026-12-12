@@ -4,7 +4,7 @@ nodeSelector:
   kubernetes.io/hostname: k3d-finops-server-0
 config:
   validation:
-    auto: { enabled: true, autoRevert: true, interval: 30s, lookback: 24h, settle: 20s }
+    auto: { enabled: true, autoRevert: true, interval: 30s, lookback: 24h, settle: 60s, confirmDelay: 60s }
   workloads:
     - { namespace: workloads, deployment: backend-api, argoApp: backend-api, releaseName: backend-api,
         chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/backend-api/values.yaml,

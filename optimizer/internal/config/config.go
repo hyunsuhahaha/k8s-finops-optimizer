@@ -78,6 +78,10 @@ type AutoValidation struct {
 	Lookback   Duration `json:"lookback"` // only PRs merged within this window are validated
 	Settle     Duration `json:"settle"`   // wait after the rollout completes before measuring
 	AutoRevert bool     `json:"autoRevert"`
+	// ConfirmDelay: a failed run is repeated once after this delay, and the change counts as failed
+	// only if the second run fails too. A fresh pod under contention can measure badly for a short
+	// while after rollout; one bad run should not open a revert PR. 0 disables the confirmation run.
+	ConfirmDelay Duration `json:"confirmDelay"`
 }
 
 type GitHub struct {
@@ -147,7 +151,7 @@ func Default() *Config {
 		GitHub: GitHub{BaseBranch: "main", TokenEnv: "GITHUB_TOKEN"},
 		Validation: Validation{MinThroughputRatio: 0.95, MaxP95IncreaseRatio: 1.2, MaxP95Ms: 200, MaxErrorRate: 0.01,
 			Auto: AutoValidation{K6Binary: "k6", Script: "/app/k6/script.js", Interval: Duration{30 * time.Second},
-				Lookback: Duration{24 * time.Hour}, Settle: Duration{20 * time.Second}}},
+				Lookback: Duration{24 * time.Hour}, Settle: Duration{60 * time.Second}, ConfirmDelay: Duration{60 * time.Second}}},
 	}
 }
 

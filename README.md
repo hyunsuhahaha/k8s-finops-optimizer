@@ -20,6 +20,8 @@ Git, GitHub PRs and Argo CD on every request.
 
 ## How it works
 
+![Architecture: people, optimizer, read/write integrations, GitOps, cluster, bootstrap](docs/images/architecture.svg)
+
 **In one line:** the cluster is whatever Git says it is (GitOps); the optimizer only *proposes* changes to Git.
 It never writes to the cluster.
 

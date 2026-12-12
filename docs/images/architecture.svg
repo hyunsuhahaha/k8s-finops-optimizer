@@ -1,0 +1,237 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1010" width="1280" height="1010" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+    <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker>
+    <marker id="arW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker>
+    <style>
+      .band { fill: #f6f8fa; stroke: #d0d7de; }
+      .lbl { font-size: 13px; font-weight: 700; fill: #24292f; }
+      .sub { font-size: 11px; fill: #57606a; }
+      .box { fill: #ffffff; stroke: #8c959f; stroke-width: 1.2; }
+      .opt { fill: #ffffff; stroke: #24292f; stroke-width: 1.6; }
+      .read { fill: #f0fdfa; stroke: #0f766e; stroke-width: 1.4; }
+      .write { fill: #fff7ed; stroke: #c2410c; stroke-width: 1.4; }
+      .human { fill: #ffffff; stroke: #57606a; stroke-width: 1.4; stroke-dasharray: 5 4; }
+      .t { font-size: 13px; font-weight: 700; fill: #24292f; }
+      .d { font-size: 11.5px; fill: #424a53; }
+      .m { font-size: 11px; fill: #424a53; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+      .ln { stroke: #57606a; stroke-width: 1.4; fill: none; }
+      .lnR { stroke: #0f766e; stroke-width: 1.6; fill: none; }
+      .lnW { stroke: #c2410c; stroke-width: 1.6; fill: none; }
+      .n { font-size: 11px; font-weight: 700; fill: #ffffff; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="1010" fill="#ffffff"/>
+  <text x="20" y="34" font-size="20" font-weight="700" fill="#24292f">k8s-finops-optimizer · architecture</text>
+  <text x="20" y="54" class="sub">One Go binary, read-only in the cluster. Every change is a Git PR that a human merges; Argo CD applies it; k6 checks it afterwards.</text>
+
+  <!-- ===== Layer 1: people ===== -->
+  <rect class="band" x="10" y="70" width="1260" height="74" rx="6"/>
+  <text class="lbl" x="24" y="98">People</text>
+  <text class="sub" x="24" y="116">no auto-merge</text>
+  <rect class="box" x="210" y="80" width="420" height="54" rx="5"/>
+  <text class="t" x="224" y="102">Engineer · browser</text>
+  <text class="d" x="224" y="122">reads analyses, tries policies, presses "Create PR" / "Revert"</text>
+  <rect class="human" x="838" y="80" width="420" height="54" rx="5"/>
+  <text class="t" x="852" y="102">Reviewer · GitHub</text>
+  <text class="d" x="852" y="122">reads evidence + safety checks in the PR, decides to merge</text>
+
+  <!-- ===== Layer 2: optimizer ===== -->
+  <rect class="band" x="10" y="156" width="1260" height="250" rx="6"/>
+  <text class="lbl" x="24" y="184">Optimizer</text>
+  <text class="sub" x="24" y="202">1 Deployment</text>
+  <text class="sub" x="24" y="218">ns finops-system</text>
+  <text class="sub" x="24" y="234">Go + client-go</text>
+  <rect class="opt" x="210" y="166" width="1048" height="230" rx="6"/>
+
+  <rect class="box" x="222" y="178" width="196" height="166" rx="5"/>
+  <text class="t" x="234" y="200">API + dashboard</text>
+  <text class="d" x="234" y="220">React + TS, served by</text>
+  <text class="d" x="234" y="236">the same binary</text>
+  <text class="d" x="234" y="256">3D cluster view (three.js)</text>
+  <text class="d" x="234" y="272">policy lab, change history</text>
+  <text class="d" x="234" y="292">Korean / English</text>
+  <text class="d" x="234" y="308">dark / light</text>
+
+  <rect class="box" x="428" y="178" width="196" height="166" rx="5"/>
+  <text class="t" x="440" y="200">Analyzer</text>
+  <text class="m" x="440" y="222">cpu = P95 × 1.2</text>
+  <text class="m" x="440" y="240">mem = max × 1.25</text>
+  <text class="m" x="440" y="258">step ≥ −25 %</text>
+  <text class="d" x="440" y="280">window = current</text>
+  <text class="d" x="440" y="296">ReplicaSet only</text>
+  <text class="d" x="440" y="316">limits never changed</text>
+  <text class="d" x="440" y="332">no money claims</text>
+
+  <rect class="box" x="634" y="178" width="196" height="166" rx="5"/>
+  <text class="t" x="646" y="200">Safety Guard</text>
+  <text class="d" x="646" y="220">observation window</text>
+  <text class="d" x="646" y="236">metric coverage ≥ 80 %</text>
+  <text class="d" x="646" y="252">no HPA / VPA</text>
+  <text class="d" x="646" y="268">no OOMKill, stable replicas</text>
+  <text class="d" x="646" y="284">LimitRange / ResourceQuota</text>
+  <text class="d" x="646" y="300">registered for GitOps</text>
+  <text class="d" x="646" y="320">blocks the PR if any fails</text>
+
+  <rect class="box" x="840" y="178" width="196" height="166" rx="5"/>
+  <text class="t" x="852" y="200">GitOps PR writer</text>
+  <text class="d" x="852" y="220">edits Helm values.yaml</text>
+  <text class="d" x="852" y="236">(requests only)</text>
+  <text class="d" x="852" y="256">helm template before/after</text>
+  <text class="d" x="852" y="272">must differ only there</text>
+  <text class="d" x="852" y="292">PR body = evidence,</text>
+  <text class="d" x="852" y="308">checks, metadata</text>
+  <text class="d" x="852" y="328">revert = same path back</text>
+
+  <rect class="box" x="1046" y="178" width="200" height="166" rx="5"/>
+  <text class="t" x="1058" y="200">Auto validation</text>
+  <text class="d" x="1058" y="220">k6 as a child process</text>
+  <text class="d" x="1058" y="236">no Jobs: RBAC read-only</text>
+  <text class="d" x="1058" y="256">baseline when PR opens</text>
+  <text class="d" x="1058" y="272">after sync + settle</text>
+  <text class="d" x="1058" y="288">fail twice → confirmed</text>
+  <text class="d" x="1058" y="304">→ opens revert PR</text>
+  <text class="d" x="1058" y="324">recovery checked vs</text>
+  <text class="d" x="1058" y="340">the original baseline</text>
+
+  <rect x="222" y="354" width="1024" height="32" rx="4" fill="#eaeef2"/>
+  <text class="d" x="236" y="375">No database, queue or CRD. State is rebuilt on every request from Prometheus, the Kubernetes API and GitHub (PR bodies + comment markers), so a restart loses nothing.</text>
+
+  <!-- engineer -> dashboard -->
+  <path class="ln" d="M320,134 L320,176" marker-end="url(#ar)"/>
+
+  <!-- ===== Layer 3: integrations ===== -->
+  <rect class="band" x="10" y="418" width="1260" height="128" rx="6"/>
+  <text class="lbl" x="24" y="446">Integrations</text>
+  <text class="sub" x="24" y="464"><tspan fill="#0f766e" font-weight="700">read</tspan> / <tspan fill="#c2410c" font-weight="700">write</tspan></text>
+
+  <rect class="read" x="210" y="440" width="250" height="96" rx="5"/>
+  <text class="t" x="222" y="462">Prometheus · read</text>
+  <text class="d" x="222" y="482">PromQL range + instant</text>
+  <text class="d" x="222" y="498">cAdvisor usage, throttling,</text>
+  <text class="d" x="222" y="514">kube-state-metrics restarts / OOM</text>
+
+  <rect class="read" x="476" y="440" width="250" height="96" rx="5"/>
+  <text class="t" x="488" y="462">Kubernetes API · read-only</text>
+  <text class="d" x="488" y="482">Deployments, ReplicaSets, Pods,</text>
+  <text class="d" x="488" y="498">HPA, VPA, LimitRange, Quota</text>
+  <text class="d" x="488" y="514">no create/update/delete, no Secrets</text>
+
+  <rect class="read" x="742" y="440" width="250" height="96" rx="5"/>
+  <text class="t" x="754" y="462">Argo CD · read</text>
+  <text class="d" x="754" y="482">Application sync + health</text>
+  <text class="d" x="754" y="498">"is the PR's value live yet?"</text>
+  <text class="d" x="754" y="514">never kubectl patch / rollout undo</text>
+
+  <rect class="write" x="1008" y="440" width="250" height="96" rx="5"/>
+  <text class="t" x="1020" y="462">GitHub REST · write</text>
+  <text class="d" x="1020" y="482">branch, values.yaml commit,</text>
+  <text class="d" x="1020" y="498">PR, result comments</text>
+  <text class="d" x="1020" y="514">token scoped to one repository</text>
+
+  <!-- optimizer -> integrations -->
+  <path class="lnR" d="M500,396 L360,438" marker-end="url(#arR)"/>
+  <path class="lnR" d="M560,396 L590,438" marker-end="url(#arR)"/>
+  <path class="lnR" d="M732,396 L640,438" marker-end="url(#arR)"/>
+  <path class="lnR" d="M800,396 L850,438" marker-end="url(#arR)"/>
+  <path class="lnW" d="M960,396 L1080,438" marker-end="url(#arW)"/>
+  <path class="lnW" d="M1150,396 L1150,438" marker-end="url(#arW)"/>
+
+  <!-- ===== Layer 4: GitOps ===== -->
+  <rect class="band" x="10" y="558" width="1260" height="150" rx="6"/>
+  <text class="lbl" x="24" y="586">GitOps</text>
+  <text class="sub" x="24" y="604">Git is the only</text>
+  <text class="sub" x="24" y="620">way in</text>
+
+  <rect class="box" x="210" y="570" width="236" height="88" rx="5"/>
+  <text class="t" x="222" y="592">Argo CD</text>
+  <text class="d" x="222" y="612">app-of-apps (deploy/apps)</text>
+  <text class="d" x="222" y="628">auto-sync from main</text>
+  <text class="d" x="222" y="644">rolls pods with new requests</text>
+
+  <rect class="box" x="481" y="570" width="236" height="88" rx="5"/>
+  <text class="t" x="493" y="592">main branch</text>
+  <text class="m" x="493" y="612">deploy/workloads/*/values.yaml</text>
+  <text class="m" x="493" y="628">deploy/charts/{testapp,optimizer}</text>
+  <text class="m" x="493" y="644">deploy/platform/optimizer-values</text>
+
+  <rect class="human" x="752" y="570" width="236" height="88" rx="5"/>
+  <text class="t" x="764" y="592">Human review + merge</text>
+  <text class="d" x="764" y="612">the only approval step</text>
+  <text class="d" x="764" y="628">also for automatic revert PRs</text>
+  <text class="d" x="764" y="644">no auto-merge, ever</text>
+
+  <rect class="write" x="1023" y="570" width="235" height="88" rx="5"/>
+  <text class="t" x="1035" y="592">Pull request</text>
+  <text class="d" x="1035" y="612">optimize: 400m → 300m</text>
+  <text class="d" x="1035" y="628">revert: restores the "before"</text>
+  <text class="d" x="1035" y="644">comments: baseline, k6 result</text>
+
+  <path class="lnW" d="M1133,536 L1133,568" marker-end="url(#arW)"/>
+  <path class="ln" d="M1021,614 L990,614" marker-end="url(#ar)"/>
+  <path class="ln" d="M750,614 L719,614" marker-end="url(#ar)"/>
+  <path class="ln" d="M479,614 L448,614" marker-end="url(#ar)"/>
+  <path d="M1258,107 H1265 V600 H1260" stroke-dasharray="5 4" marker-end="url(#ar)" fill="none" stroke="#57606a" stroke-width="1.4"/>
+
+  <rect x="330" y="668" width="928" height="30" rx="4" fill="#eaeef2"/>
+  <text class="d" x="344" y="688">GitHub Actions CI on every PR: go test -race (incl. e2e auto validation on fakes) · dashboard build · helm render of every app · terraform · image</text>
+
+  <!-- ===== Layer 5: cluster ===== -->
+  <rect class="band" x="10" y="720" width="1260" height="176" rx="6"/>
+  <text class="lbl" x="24" y="748">Cluster</text>
+  <text class="sub" x="24" y="766">k3s v1.35 on k3d</text>
+  <text class="sub" x="24" y="782">server + agent node</text>
+
+  <rect class="box" x="210" y="732" width="380" height="154" rx="5"/>
+  <text class="t" x="222" y="754">ns workloads · registered, opt-in</text>
+  <text class="m" x="222" y="776">backend-api   cache-heavy</text>
+  <text class="m" x="222" y="794">checkout-api  worker</text>
+  <text class="m" x="222" y="812">web-hpa (HPA → always blocked)</text>
+  <text class="d" x="222" y="836">testapp chart: CPU work per request,</text>
+  <text class="d" x="222" y="852">background CPU, memory ballast</text>
+  <text class="d" x="222" y="870">← k6 load from the optimizer pod</text>
+
+  <rect class="box" x="604" y="732" width="210" height="154" rx="5"/>
+  <text class="t" x="616" y="754">ns monitoring</text>
+  <text class="d" x="616" y="776">Prometheus server</text>
+  <text class="d" x="616" y="794">kube-state-metrics</text>
+  <text class="d" x="616" y="812">kubelet / cAdvisor scrape</text>
+
+  <rect class="box" x="828" y="732" width="210" height="154" rx="5"/>
+  <text class="t" x="840" y="754">ns argocd</text>
+  <text class="d" x="840" y="776">application controller</text>
+  <text class="d" x="840" y="794">repo server, server</text>
+
+  <rect class="box" x="1052" y="732" width="206" height="154" rx="5"/>
+  <text class="t" x="1064" y="754">ns finops-system</text>
+  <text class="d" x="1064" y="776">optimizer pod</text>
+  <text class="d" x="1064" y="794">ServiceAccount: get/list/watch</text>
+  <text class="d" x="1064" y="812">only; no Secrets</text>
+  <text class="d" x="1064" y="832">dashboard via port-forward</text>
+  <text class="d" x="1064" y="848">(no public ingress, no auth</text>
+  <text class="d" x="1064" y="864">→ trusted network only)</text>
+
+  <path class="ln" d="M300,658 L300,730" marker-end="url(#ar)"/>
+  <text class="sub" x="308" y="700"></text>
+
+  <!-- ===== Layer 6: bootstrap ===== -->
+  <rect class="band" x="10" y="908" width="1260" height="62" rx="6"/>
+  <text class="lbl" x="24" y="936">Bootstrap</text>
+  <text class="sub" x="24" y="954">once</text>
+  <rect class="box" x="210" y="916" width="520" height="46" rx="5"/>
+  <text class="t" x="222" y="936">Terraform</text>
+  <text class="d" x="300" y="936">installs Argo CD + the root app only; everything else comes from Git.</text>
+  <text class="d" x="222" y="953">State and credentials stay out of Git.</text>
+  <rect class="box" x="744" y="916" width="514" height="46" rx="5"/>
+  <text class="t" x="756" y="936">k3d on Docker Desktop</text>
+  <text class="d" x="756" y="953">local only; no paid cloud resources</text>
+
+  <!-- legend -->
+  <g transform="translate(20,994)">
+    <line x1="0" y1="-4" x2="26" y2="-4" stroke="#0f766e" stroke-width="2"/><text class="sub" x="32" y="0">read</text>
+    <line x1="80" y1="-4" x2="106" y2="-4" stroke="#c2410c" stroke-width="2"/><text class="sub" x="112" y="0">write (Git only)</text>
+    <line x1="220" y1="-4" x2="246" y2="-4" stroke="#57606a" stroke-width="2" stroke-dasharray="5 4"/><text class="sub" x="252" y="0">human decision</text>
+    <text class="sub" x="380" y="0">Loop: analyze → Safety Guard → PR (+ baseline k6) → human merge → Argo CD sync → k6 after → pass, or confirmed failure → revert PR → human merge → recovery check</text>
+  </g>
+</svg>

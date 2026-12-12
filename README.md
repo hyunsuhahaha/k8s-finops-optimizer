@@ -1,5 +1,7 @@
 # Kubernetes FinOps & Resource Optimizer
 
+[![CI](https://github.com/hyunsuhahaha/k8s-finops-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/hyunsuhahaha/k8s-finops-optimizer/actions/workflows/ci.yml)
+
 Rightsizing recommendations are a solved problem (KRR, VPA, Kubecost). This project focuses on the part
 around them: **proving a reduction is safe, shipping it through GitOps, and verifying it afterwards.**
 

@@ -47,9 +47,9 @@ resource "helm_release" "root_app" {
   values = [yamlencode({
     applications = {
       root = {
-        namespace = "argocd"
-        project   = "default"
-        source    = { repoURL = var.gitops_repo_url, targetRevision = "main", path = "deploy/apps" }
+        namespace   = "argocd"
+        project     = "default"
+        source      = { repoURL = var.gitops_repo_url, targetRevision = "main", path = "deploy/apps" }
         destination = { server = "https://kubernetes.default.svc", namespace = "argocd" }
         syncPolicy  = { automated = { prune = true, selfHeal = true } }
       }

@@ -1,0 +1,1 @@
+{"label":"cap300-1","target":"http://checkout-ab.contention.svc.cluster.local/","rateRps":80,"duration":"60s","start":"2026-12-12T12:00:49.840Z","end":"2026-12-12T12:01:49.840Z","throughputRps":74.1,"p50Ms":3395.9234655,"p95Ms":5075.40194125,"p99Ms":5076.85754005,"errorRate":0.7516869095816464,"requests":4446,"droppedIterations":571,"cpuRequest":"300m","memRequest":"128Mi"}

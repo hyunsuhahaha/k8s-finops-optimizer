@@ -1,0 +1,1 @@
+{"label":"ab400-r40-1","target":"http://checkout-api.workloads.svc.cluster.local/","rateRps":40,"duration":"60s","start":"2026-12-12T11:47:43.684Z","end":"2026-12-12T11:48:43.684Z","throughputRps":39.516666666666666,"p50Ms":18.480566,"p95Ms":1773.888296,"p99Ms":2891.149106900003,"errorRate":0,"requests":2371,"droppedIterations":30,"cpuRequest":"400m","memRequest":"128Mi"}

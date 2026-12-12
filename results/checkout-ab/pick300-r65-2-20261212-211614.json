@@ -1,0 +1,1 @@
+{"label":"pick300-r65-2","target":"http://checkout-ab.contention.svc.cluster.local/","rateRps":65,"duration":"60s","start":"2026-12-12T12:15:10.441Z","end":"2026-12-12T12:16:10.441Z","throughputRps":65,"p50Ms":76.27276599999999,"p95Ms":230.83488784999975,"p99Ms":341.2485098499997,"errorRate":0,"requests":3900,"droppedIterations":0,"cpuRequest":"300m","memRequest":"128Mi"}

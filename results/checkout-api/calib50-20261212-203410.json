@@ -1,0 +1,1 @@
+{"label":"calib50","target":"http://checkout-api.workloads.svc.cluster.local/","rateRps":50,"duration":"45s","start":"2026-12-12T11:33:21.944Z","end":"2026-12-12T11:34:06.944Z","throughputRps":49.2,"p50Ms":15.2263195,"p95Ms":1549.7258715499995,"p99Ms":2644.615925099999,"errorRate":0,"requests":2214,"droppedIterations":48,"cpuRequest":"400m","memRequest":"128Mi"}

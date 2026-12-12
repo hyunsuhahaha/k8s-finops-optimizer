@@ -1,0 +1,1 @@
+{"label":"cap400-2","target":"http://checkout-api.workloads.svc.cluster.local/","rateRps":80,"duration":"60s","start":"2026-12-12T12:02:11.200Z","end":"2026-12-12T12:03:11.200Z","throughputRps":80.01666666666667,"p50Ms":90.749266,"p95Ms":429.177484,"p99Ms":710.231593,"errorRate":0,"requests":4801,"droppedIterations":0,"cpuRequest":"400m","memRequest":"128Mi"}

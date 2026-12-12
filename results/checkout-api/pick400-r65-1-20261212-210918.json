@@ -1,0 +1,1 @@
+{"label":"pick400-r65-1","target":"http://checkout-api.workloads.svc.cluster.local/","rateRps":65,"duration":"60s","start":"2026-12-12T12:08:11.929Z","end":"2026-12-12T12:09:11.929Z","throughputRps":65.01666666666667,"p50Ms":29.976386,"p95Ms":355.436218,"p99Ms":712.169565,"errorRate":0,"requests":3901,"droppedIterations":0,"cpuRequest":"400m","memRequest":"128Mi"}

@@ -1,0 +1,1 @@
+{"label":"ab300-r20-2","target":"http://checkout-ab.contention.svc.cluster.local/","rateRps":20,"duration":"60s","start":"2026-12-12T11:51:50.543Z","end":"2026-12-12T11:52:50.543Z","throughputRps":20.016666666666666,"p50Ms":16.145113,"p95Ms":34.101286,"p99Ms":49.325592,"errorRate":0,"requests":1201,"droppedIterations":0,"cpuRequest":"300m","memRequest":"128Mi"}

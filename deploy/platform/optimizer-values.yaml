@@ -22,4 +22,4 @@ config:
     - { namespace: workloads, deployment: checkout-api, argoApp: checkout-api, releaseName: checkout-api,
         chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/checkout-api/values.yaml,
         containers: { app: resources.requests },
-        loadTest: { rateRps: 50, duration: 60s, warmup: 15s } }
+        loadTest: { rateRps: 80, duration: 60s, warmup: 15s } }

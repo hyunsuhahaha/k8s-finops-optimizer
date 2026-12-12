@@ -3,6 +3,8 @@
 Rightsizing recommendations are a solved problem (KRR, VPA, Kubecost). This project focuses on the part
 around them: **proving a reduction is safe, shipping it through GitOps, and verifying it afterwards.**
 
+![3D cluster view: every pod as a column on its node, request vs usage vs proposed request](docs/images/cluster-3d.gif)
+
 ```
 Prometheus ─► recommend (P95×1.2 CPU, max WS×1.25 mem, ≤25%/step)
           ─► safety guard (coverage, revision age, OOM, throttling, HPA/VPA, QoS, LimitRange, drift, open PR)
@@ -48,14 +50,40 @@ See [docs/05-experiments.md](docs/05-experiments.md) for the recorded runs, incl
 ### Dashboard
 
 Korean by default (English toggle), dark-first with a light theme, `Ctrl+K` command palette, keys `1`–`4` for pages.
+All screenshots are from the live k3d cluster, not mock data.
 
-- **Cluster (3D)** — every running pod as a column on its node: translucent outer = request, solid inner = usage,
-  teal plate = proposed request. Each node's capacity is split into used / workload idle / cluster idle
-  (the Datadog/Kubecost split, in cores and bytes, not money). Click a pod for its numbers and verdict.
-- **Policy lab** — move percentile, headroom and step limits; every proposal is recomputed in the browser from the
-  same Prometheus samples (a port of `recommend.Recommend`). At server values it must match the server, and says so.
-- **Safety gate flow, validation bullets, write-path diagram** — the guard rails as pictures, with hover evidence.
+**Cluster (3D).** Every running pod is a column on its node: translucent outer = request, solid inner = usage,
+teal plate = proposed request. Each node's capacity is split into used / workload idle / cluster idle
+(the Datadog/Kubecost split, in cores and bytes, not money). Click a pod for its numbers and the optimizer's verdict.
 
+![Cluster view with a selected pod](docs/images/cluster-3d.png)
+
+**Policy lab.** Move percentile, headroom and step limits; every proposal is recomputed in the browser from the
+same Prometheus samples (a port of `recommend.Recommend`). At server values it must match the server, and says so.
+Below, raising the step limit from 25 % to 75 % is what actually changes the result — headroom alone does not.
+
+![Policy lab: sliders recompute proposals live](docs/images/policy-lab.gif)
+
+**Workload analysis** — per-pod CPU / memory series with request, proposal and limit lines, and the decision
+arithmetic (`target = p95 × h`, `floor = current × 0.75`, `proposed = max(...)`).
+
+![Workload detail](docs/images/workload-detail.png)
+
+**Change history** — each PR's lifecycle (PR → merge → Argo CD → k6 → revert), the request diff and the
+before/after latency check. Shown: PR #3 passed validation and was then reverted on purpose (PR #4) to exercise
+the revert path; see [docs/05-experiments.md](docs/05-experiments.md).
+
+![Change history](docs/images/changes.png)
+
+<details><summary>More: full overview page, light theme, policy lab still</summary>
+
+![Overview, full page](docs/images/overview-full.png)
+![Light theme](docs/images/cluster-3d-light.png)
+![Policy lab](docs/images/policy-lab.png)
+
+</details>
+
+Screenshots and GIFs are regenerated with `scripts/capture-screenshots.mjs` (headless Edge via Playwright).
 Design notes and market research: [docs/06-ui-research.md](docs/06-ui-research.md).
 
 ## Not in the MVP (on purpose)

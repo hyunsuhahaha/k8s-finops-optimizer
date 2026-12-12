@@ -1,13 +1,13 @@
-﻿replicaCount: 1
+replicaCount: 1
 env:
   BASE_MEM_MIB: "200"
   REQ_MEM_KIB: "512"
   BG_CPU_MILLI: "20"
-  GOMEMLIMIT: 250MiB  # keep Go's GC target under the 320Mi limit
+  GOMEMLIMIT: 250MiB # keep Go's GC target under the 320Mi limit
 resources:
   requests:
-    cpu: 400m
-    memory: 320Mi
+    cpu: 300m
+    memory: 256Mi
   limits:
     cpu: 800m
     memory: 320Mi

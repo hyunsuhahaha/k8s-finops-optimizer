@@ -45,6 +45,7 @@ func main() {
 	if !gh.Configured() {
 		log.Printf("warning: GitHub not configured (%s unset); PR features disabled", cfg.GitHub.TokenEnv)
 	}
+	go e.RunAutoValidation(context.Background())
 	log.Printf("listening on %s (demoMode=%v, prometheus=%s)", cfg.Listen, cfg.DemoMode, cfg.PrometheusURL)
 	srv := &http.Server{Addr: cfg.Listen, Handler: (&api.Server{E: e}).Handler(), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())

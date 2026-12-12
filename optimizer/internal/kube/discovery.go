@@ -49,12 +49,12 @@ func New() (*Client, error) {
 }
 
 type ContainerSpec struct {
-	Name          string `json:"name"`
-	CPURequest    int64  `json:"cpuRequestMilli"`
-	MemRequest    int64  `json:"memRequestBytes"`
-	CPULimit      int64  `json:"cpuLimitMilli"`
-	MemLimit      int64  `json:"memLimitBytes"`
-	Restarts      int32  `json:"restarts"`
+	Name           string `json:"name"`
+	CPURequest     int64  `json:"cpuRequestMilli"`
+	MemRequest     int64  `json:"memRequestBytes"`
+	CPULimit       int64  `json:"cpuLimitMilli"`
+	MemLimit       int64  `json:"memLimitBytes"`
+	Restarts       int32  `json:"restarts"`
 	LastTerminated string `json:"lastTerminatedReason,omitempty"`
 }
 
@@ -98,11 +98,11 @@ type Inventory struct {
 }
 
 type Node struct {
-	Name           string `json:"name"`
-	AllocCPUMilli  int64  `json:"allocatableCpuMilli"`
-	AllocMemBytes  int64  `json:"allocatableMemBytes"`
-	ReqCPUMilli    int64  `json:"requestedCpuMilli"`
-	ReqMemBytes    int64  `json:"requestedMemBytes"`
+	Name          string `json:"name"`
+	AllocCPUMilli int64  `json:"allocatableCpuMilli"`
+	AllocMemBytes int64  `json:"allocatableMemBytes"`
+	ReqCPUMilli   int64  `json:"requestedCpuMilli"`
+	ReqMemBytes   int64  `json:"requestedMemBytes"`
 }
 
 func (c *Client) Discover(ctx context.Context, excluded map[string]bool) (*Inventory, error) {
@@ -155,7 +155,7 @@ func (c *Client) Discover(ctx context.Context, excluded map[string]bool) (*Inven
 			Replicas: d.Status.Replicas, ReadyReplicas: d.Status.ReadyReplicas, UpdatedReplicas: d.Status.UpdatedReplicas,
 			Generation: d.Generation, ObservedGen: d.Status.ObservedGeneration,
 			Revision: d.Annotations["deployment.kubernetes.io/revision"],
-			HPA: hpaTargets[key], VPA: vpaTargets[key]}
+			HPA:      hpaTargets[key], VPA: vpaTargets[key]}
 		if d.Spec.Replicas != nil {
 			w.Replicas = *d.Spec.Replicas
 		}

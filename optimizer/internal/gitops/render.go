@@ -122,4 +122,6 @@ func meta(m map[string]any, k string) any {
 }
 
 // ChartDir returns the chart directory inside an extracted repository tarball.
-func ChartDir(repoRoot, chartPath string) string { return filepath.Join(repoRoot, filepath.FromSlash(chartPath)) }
+func ChartDir(repoRoot, chartPath string) string {
+	return filepath.Join(repoRoot, filepath.FromSlash(chartPath))
+}

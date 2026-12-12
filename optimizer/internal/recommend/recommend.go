@@ -50,11 +50,11 @@ type Resource struct {
 }
 
 type Result struct {
-	Status   Status   `json:"status"`
-	CPU      Resource `json:"cpuMilli"`
-	Memory   Resource `json:"memoryBytes"`
-	Notes    []string `json:"notes"`
-	Reducible bool    `json:"reducible"` // applied < current for at least one resource
+	Status    Status   `json:"status"`
+	CPU       Resource `json:"cpuMilli"`
+	Memory    Resource `json:"memoryBytes"`
+	Notes     []string `json:"notes"`
+	Reducible bool     `json:"reducible"` // applied < current for at least one resource
 }
 
 // Percentile uses the nearest-rank method; the input is not modified.

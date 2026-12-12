@@ -1,5 +1,10 @@
 # Registered workloads (explicit opt-in) and environment settings for the in-cluster optimizer.
+# k6 runs inside the optimizer pod: keep it off the node under test so it does not compete for CPU.
+nodeSelector:
+  kubernetes.io/hostname: k3d-finops-server-0
 config:
+  validation:
+    auto: { enabled: true, autoRevert: true, interval: 30s, lookback: 24h, settle: 20s }
   workloads:
     - { namespace: workloads, deployment: backend-api, argoApp: backend-api, releaseName: backend-api,
         chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/backend-api/values.yaml,
@@ -13,3 +18,8 @@ config:
     - { namespace: workloads, deployment: web-hpa, argoApp: web-hpa, releaseName: web-hpa,
         chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/web-hpa/values.yaml,
         containers: { app: resources.requests } }
+    # Failure-path experiment (docs/05-experiments.md, E6): opted into automatic validation.
+    - { namespace: workloads, deployment: checkout-api, argoApp: checkout-api, releaseName: checkout-api,
+        chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/checkout-api/values.yaml,
+        containers: { app: resources.requests },
+        loadTest: { rateRps: 50, duration: 60s, warmup: 15s } }

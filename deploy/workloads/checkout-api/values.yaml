@@ -1,0 +1,16 @@
+# Failure-path experiment (docs/05-experiments.md, E6): a CPU-bound API pinned to the contended node.
+replicaCount: 1
+env:
+  CPU_WORK_MS: "5"
+  BG_CPU_MILLI: "10"
+  BASE_MEM_MIB: "32"
+  EXPERIMENT_RUN: "1" # bumped to start a fresh observation window (new ReplicaSet)
+resources:
+  requests:
+    cpu: 400m
+    memory: 128Mi
+  limits:
+    cpu: 1000m
+    memory: 256Mi
+nodeSelector:
+  kubernetes.io/hostname: k3d-finops-agent-0

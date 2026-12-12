@@ -111,7 +111,11 @@ func (e *Engine) Optimize(ctx context.Context, ns, name, expectedRevision string
 	}
 
 	title := fmt.Sprintf("optimizer: rightsize %s/%s requests", ns, name)
-	return e.openPR(ctx, meta, file.SHA, newVals, title, optimizeBody(a, meta, e.Cfg.DemoMode))
+	res, err := e.openPR(ctx, meta, file.SHA, newVals, title, optimizeBody(a, meta, e.Cfg.DemoMode))
+	if err == nil {
+		e.startBaseline(res.PR.Number, reg) // measure the "before" values while they are still live
+	}
+	return res, err
 }
 
 func (e *Engine) renderCheck(ctx context.Context, sha, chartPath, release, ns string, oldV, newV []byte, want map[string]gitops.Requests) error {
@@ -267,6 +271,9 @@ type PRStatus struct {
 	Applied     *bool               `json:"applied,omitempty"` // live requests == PR values and rollout complete
 	AppliedNote string              `json:"appliedNote,omitempty"`
 	Validations []ValidationComment `json:"validations"`
+	Baseline    json.RawMessage     `json:"baseline,omitempty"` // k6 summary at the "before" values (optimize PRs)
+	Running     string              `json:"running,omitempty"`  // "baseline" | "validation" while k6 runs
+	AutoRevert  int                 `json:"autoRevertPr,omitempty"`
 }
 
 type ValidationComment struct {
@@ -301,35 +308,34 @@ func (e *Engine) PRs(ctx context.Context) ([]PRStatus, error) {
 			st.Argo = &as
 		}
 		if meta != nil && pr.MergedAt != nil {
-			applied, note := true, "live requests match PR and rollout complete"
 			var w *kube.Workload
 			for i := range inv.Deployments {
 				if inv.Deployments[i].Namespace == meta.Namespace && inv.Deployments[i].Name == meta.Deployment {
 					w = &inv.Deployments[i]
 				}
 			}
-			if w == nil {
-				applied, note = false, "deployment not found"
-			} else {
-				for name, ch := range meta.Containers {
-					c := w.Container(name)
-					if c == nil || c.CPURequest != ch.After.CPUMilli || c.MemRequest != ch.After.MemBytes {
-						applied, note = false, "live requests differ from PR (superseded or not yet synced)"
-					}
-				}
-				if applied && !w.RolloutComplete() {
-					applied, note = false, "rollout in progress"
-				}
-			}
+			applied, note := appliedState(w, meta)
 			st.Applied, st.AppliedNote = &applied, note
 		}
 		if cs, err := e.GH.Comments(ctx, pr.Number); err == nil {
 			for _, c := range cs {
+				if m := baselineRe.FindStringSubmatch(c.Body); m != nil {
+					st.Baseline = json.RawMessage(m[1])
+				}
+				if m := autoRevertRe.FindStringSubmatch(c.Body); m != nil {
+					var ar struct {
+						RevertPR int `json:"revertPr"`
+					}
+					if json.Unmarshal([]byte(m[1]), &ar) == nil {
+						st.AutoRevert = ar.RevertPR
+					}
+				}
 				if m := validationRe.FindStringSubmatch(c.Body); m != nil {
 					st.Validations = append(st.Validations, ValidationComment{Result: json.RawMessage(m[1]), URL: c.HTMLURL, Created: c.CreatedAt.Format("2006-01-02 15:04:05Z07:00")})
 				}
 			}
 		}
+		st.Running = RunningPhase(pr.Number)
 		out = append(out, st)
 	}
 	return out, nil

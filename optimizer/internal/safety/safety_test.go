@@ -26,21 +26,21 @@ func TestBlocks(t *testing.T) {
 		mut         func(*Facts)
 		cpu, memory bool
 	}{
-		"oom blocks memory only":  {func(f *Facts) { f.OOMKilledObserved = true }, true, false},
+		"oom blocks memory only":   {func(f *Facts) { f.OOMKilledObserved = true }, true, false},
 		"throttle blocks cpu only": {func(f *Facts) { f.ThrottleRatio = 0.5 }, false, true},
-		"unknown throttle":        {func(f *Facts) { f.ThrottleKnown = false }, false, true},
-		"hpa":                     {func(f *Facts) { f.HPA = true }, false, false},
-		"vpa":                     {func(f *Facts) { f.VPA = true }, false, false},
-		"open pr":                 {func(f *Facts) { f.OpenPR = 7 }, false, false},
-		"drift":                   {func(f *Facts) { f.GitDrift = "cpu git=1 live=2" }, false, false},
-		"recent revision":         {func(f *Facts) { f.RevisionAge = time.Hour }, false, false},
-		"low coverage":            {func(f *Facts) { f.Coverage = 0.3 }, false, false},
-		"unstable replicas":       {func(f *Facts) { f.ReplicasStable = false }, false, false},
-		"restarts":                {func(f *Facts) { f.RestartsInWindow = 2 }, false, false},
-		"qos change":              {func(f *Facts) { f.QoSAfter = "Burstable"; f.QoSBefore = "Guaranteed" }, false, false},
-		"statefulset":             {func(f *Facts) { f.Kind = "StatefulSet" }, false, false},
-		"unregistered":            {func(f *Facts) { f.Registered = false }, false, false},
-		"limitrange":              {func(f *Facts) { f.LimitRangeViolation = "below min" }, false, false},
+		"unknown throttle":         {func(f *Facts) { f.ThrottleKnown = false }, false, true},
+		"hpa":                      {func(f *Facts) { f.HPA = true }, false, false},
+		"vpa":                      {func(f *Facts) { f.VPA = true }, false, false},
+		"open pr":                  {func(f *Facts) { f.OpenPR = 7 }, false, false},
+		"drift":                    {func(f *Facts) { f.GitDrift = "cpu git=1 live=2" }, false, false},
+		"recent revision":          {func(f *Facts) { f.RevisionAge = time.Hour }, false, false},
+		"low coverage":             {func(f *Facts) { f.Coverage = 0.3 }, false, false},
+		"unstable replicas":        {func(f *Facts) { f.ReplicasStable = false }, false, false},
+		"restarts":                 {func(f *Facts) { f.RestartsInWindow = 2 }, false, false},
+		"qos change":               {func(f *Facts) { f.QoSAfter = "Burstable"; f.QoSBefore = "Guaranteed" }, false, false},
+		"statefulset":              {func(f *Facts) { f.Kind = "StatefulSet" }, false, false},
+		"unregistered":             {func(f *Facts) { f.Registered = false }, false, false},
+		"limitrange":               {func(f *Facts) { f.LimitRangeViolation = "below min" }, false, false},
 	}
 	for name, c := range cases {
 		f := ok()

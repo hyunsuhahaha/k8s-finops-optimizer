@@ -1,11 +1,13 @@
 image:
   repository: finops/optimizer
-  tag: 0.3.0
+  tag: 0.4.0
   pullPolicy: IfNotPresent
 githubSecret: optimizer-github   # created by Terraform; key GITHUB_TOKEN
+# limits leave room for k6 (automatic validation runs it inside this pod)
 resources:
-  requests: { cpu: 50m, memory: 64Mi }
-  limits: { cpu: 500m, memory: 256Mi }
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: "2", memory: 512Mi }
+nodeSelector: {}
 # config.yaml contents (see optimizer/config.demo.yaml for all fields)
 config:
   listen: ":8090"

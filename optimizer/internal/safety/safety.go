@@ -10,43 +10,43 @@ import (
 )
 
 type Facts struct {
-	Registered        bool // explicitly registered in config (GitOps paths known)
-	Kind              string
-	SystemNamespace   bool
-	RevisionAge       time.Duration
-	ReplicasStable    bool   // no spec.replicas change in window and all replicas ready
-	ReplicaNote       string
-	HPA, VPA          bool
-	Coverage          float64
-	OOMKilledObserved bool
-	RestartsInWindow  float64
-	ThrottleRatio     float64 // NaN when unknown
-	ThrottleKnown     bool
-	QoSBefore         string
-	QoSAfter          string
+	Registered          bool // explicitly registered in config (GitOps paths known)
+	Kind                string
+	SystemNamespace     bool
+	RevisionAge         time.Duration
+	ReplicasStable      bool // no spec.replicas change in window and all replicas ready
+	ReplicaNote         string
+	HPA, VPA            bool
+	Coverage            float64
+	OOMKilledObserved   bool
+	RestartsInWindow    float64
+	ThrottleRatio       float64 // NaN when unknown
+	ThrottleKnown       bool
+	QoSBefore           string
+	QoSAfter            string
 	LimitRangeViolation string // empty if none
-	QuotaViolation    string
-	GitChecked        bool
-	GitDrift          string // empty if Git == live
-	OpenPR            int    // 0 if none
-	RequestAboveLimit bool
-	ReducesCPU        bool
-	ReducesMemory     bool
+	QuotaViolation      string
+	GitChecked          bool
+	GitDrift            string // empty if Git == live
+	OpenPR              int    // 0 if none
+	RequestAboveLimit   bool
+	ReducesCPU          bool
+	ReducesMemory       bool
 }
 
 type Check struct {
-	Name    string `json:"name"`
-	Passed  bool   `json:"passed"`
-	Blocks  string `json:"blocks,omitempty"` // "all", "cpu", "memory" when failed
-	Detail  string `json:"detail"`
+	Name   string `json:"name"`
+	Passed bool   `json:"passed"`
+	Blocks string `json:"blocks,omitempty"` // "all", "cpu", "memory" when failed
+	Detail string `json:"detail"`
 }
 
 type Verdict struct {
-	Checks       []Check `json:"checks"`
-	AllowCPU     bool    `json:"allowCpu"`
-	AllowMemory  bool    `json:"allowMemory"`
-	Allowed      bool    `json:"allowed"` // at least one resource may be reduced
-	Reasons      []string `json:"reasons"`
+	Checks      []Check  `json:"checks"`
+	AllowCPU    bool     `json:"allowCpu"`
+	AllowMemory bool     `json:"allowMemory"`
+	Allowed     bool     `json:"allowed"` // at least one resource may be reduced
+	Reasons     []string `json:"reasons"`
 }
 
 func Evaluate(f Facts, p config.Policy) Verdict {

@@ -54,6 +54,30 @@ type Workload struct {
 	ArgoApp     string `json:"argoApp"`
 	// container name -> dotted path of its requests map in the values file
 	Containers map[string]string `json:"containers"`
+	// LoadTest opts the workload into automatic post-change validation (nil = manual only).
+	LoadTest *LoadTest `json:"loadTest,omitempty"`
+}
+
+// LoadTest is the fixed k6 profile used before and after a change of one workload.
+type LoadTest struct {
+	URL      string  `json:"url"`      // default http://<deployment>.<namespace>.svc.cluster.local/
+	RateRPS  float64 `json:"rateRps"`  // constant arrival rate
+	Duration string  `json:"duration"` // measured part, e.g. "60s"
+	Warmup   string  `json:"warmup"`   // excluded from the result, e.g. "15s"
+}
+
+// AutoValidation runs k6 from the optimizer process itself (no Jobs: RBAC stays read-only).
+//   - when an optimize PR is opened: baseline run at the current (before) values, posted as a PR comment
+//   - when a merged PR is applied (Argo CD synced, rollout complete): after run, compared, posted
+//   - if it fails and AutoRevert is set: a revert PR is opened. Merging it is still a human decision.
+type AutoValidation struct {
+	Enabled    bool     `json:"enabled"`
+	K6Binary   string   `json:"k6Binary"`
+	Script     string   `json:"script"`
+	Interval   Duration `json:"interval"` // how often merged PRs are checked
+	Lookback   Duration `json:"lookback"` // only PRs merged within this window are validated
+	Settle     Duration `json:"settle"`   // wait after the rollout completes before measuring
+	AutoRevert bool     `json:"autoRevert"`
 }
 
 type GitHub struct {
@@ -64,24 +88,25 @@ type GitHub struct {
 }
 
 type Validation struct {
-	MinThroughputRatio float64 `json:"minThroughputRatio"`
-	MaxP95IncreaseRatio float64 `json:"maxP95IncreaseRatio"`
-	MaxP95Ms           float64 `json:"maxP95Ms"`
-	MaxErrorRate       float64 `json:"maxErrorRate"`
+	MinThroughputRatio  float64        `json:"minThroughputRatio"`
+	MaxP95IncreaseRatio float64        `json:"maxP95IncreaseRatio"`
+	MaxP95Ms            float64        `json:"maxP95Ms"`
+	MaxErrorRate        float64        `json:"maxErrorRate"`
+	Auto                AutoValidation `json:"auto"`
 }
 
 type Config struct {
-	Listen          string     `json:"listen"`
-	PrometheusURL   string     `json:"prometheusURL"`
-	ArgoNamespace   string     `json:"argoNamespace"`
-	DemoMode        bool       `json:"demoMode"`
-	HelmBinary      string     `json:"helmBinary"`
-	StaticDir       string     `json:"staticDir"`
-	ExcludeNamespaces []string `json:"excludeNamespaces"`
-	Policy          Policy     `json:"policy"`
-	GitHub          GitHub     `json:"github"`
-	Validation      Validation `json:"validation"`
-	Workloads       []Workload `json:"workloads"`
+	Listen            string     `json:"listen"`
+	PrometheusURL     string     `json:"prometheusURL"`
+	ArgoNamespace     string     `json:"argoNamespace"`
+	DemoMode          bool       `json:"demoMode"`
+	HelmBinary        string     `json:"helmBinary"`
+	StaticDir         string     `json:"staticDir"`
+	ExcludeNamespaces []string   `json:"excludeNamespaces"`
+	Policy            Policy     `json:"policy"`
+	GitHub            GitHub     `json:"github"`
+	Validation        Validation `json:"validation"`
+	Workloads         []Workload `json:"workloads"`
 }
 
 func Load(path string) (*Config, error) {
@@ -98,9 +123,9 @@ func Load(path string) (*Config, error) {
 
 func Default() *Config {
 	return &Config{
-		Listen:        ":8090",
-		ArgoNamespace: "argocd",
-		HelmBinary:    "helm",
+		Listen:            ":8090",
+		ArgoNamespace:     "argocd",
+		HelmBinary:        "helm",
 		ExcludeNamespaces: []string{"kube-system", "kube-public", "kube-node-lease", "argocd", "monitoring", "finops-system"},
 		Policy: Policy{
 			ObservationWindow: Duration{7 * 24 * time.Hour},
@@ -119,8 +144,10 @@ func Default() *Config {
 			MaxThrottleRatio:  0.10,
 			MinReductionRatio: 0.05,
 		},
-		GitHub:     GitHub{BaseBranch: "main", TokenEnv: "GITHUB_TOKEN"},
-		Validation: Validation{MinThroughputRatio: 0.95, MaxP95IncreaseRatio: 1.2, MaxP95Ms: 200, MaxErrorRate: 0.01},
+		GitHub: GitHub{BaseBranch: "main", TokenEnv: "GITHUB_TOKEN"},
+		Validation: Validation{MinThroughputRatio: 0.95, MaxP95IncreaseRatio: 1.2, MaxP95Ms: 200, MaxErrorRate: 0.01,
+			Auto: AutoValidation{K6Binary: "k6", Script: "/app/k6/script.js", Interval: Duration{30 * time.Second},
+				Lookback: Duration{24 * time.Hour}, Settle: Duration{20 * time.Second}}},
 	}
 }
 

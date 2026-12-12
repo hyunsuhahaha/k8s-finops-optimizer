@@ -18,7 +18,9 @@ type Client struct {
 	HTTP    *http.Client
 }
 
-func New(base string) *Client { return &Client{BaseURL: base, HTTP: &http.Client{Timeout: 30 * time.Second}} }
+func New(base string) *Client {
+	return &Client{BaseURL: base, HTTP: &http.Client{Timeout: 30 * time.Second}}
+}
 
 type Sample struct {
 	T time.Time

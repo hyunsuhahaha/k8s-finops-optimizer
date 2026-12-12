@@ -1,6 +1,6 @@
 ﻿# CPU-contention generator for the failure experiment. Not registered with the optimizer.
 # replicaCount is raised only while the experiment runs (via Git, so Argo CD self-heal agrees).
-replicaCount: 0
+replicaCount: 6
 env:
   BG_CPU_MILLI: "1000"
   BASE_MEM_MIB: "8"

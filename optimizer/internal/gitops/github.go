@@ -101,14 +101,14 @@ func (g *GitHub) PutFile(ctx context.Context, branch, path, blobSHA, message str
 }
 
 type PR struct {
-	Number         int       `json:"number"`
-	Title          string    `json:"title"`
-	State          string    `json:"state"`
-	HTMLURL        string    `json:"html_url"`
-	Body           string    `json:"body"`
+	Number         int        `json:"number"`
+	Title          string     `json:"title"`
+	State          string     `json:"state"`
+	HTMLURL        string     `json:"html_url"`
+	Body           string     `json:"body"`
 	MergedAt       *time.Time `json:"merged_at"`
-	MergeCommitSHA string    `json:"merge_commit_sha"`
-	CreatedAt      time.Time `json:"created_at"`
+	MergeCommitSHA string     `json:"merge_commit_sha"`
+	CreatedAt      time.Time  `json:"created_at"`
 	Head           struct {
 		Ref string `json:"ref"`
 	} `json:"head"`

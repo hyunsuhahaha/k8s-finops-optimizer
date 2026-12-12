@@ -22,6 +22,10 @@ spec:
         checksum/config: {{ toYaml .Values.config | sha256sum }}
     spec:
       serviceAccountName: optimizer
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       # distroless "nonroot" is UID 65532; numeric so the kubelet can verify runAsNonRoot
       securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
       containers:

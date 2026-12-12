@@ -51,11 +51,11 @@ type Analysis struct {
 	GitRevision string              `json:"gitRevision,omitempty"`
 	OpenPR      *gitops.PR          `json:"openPr,omitempty"`
 	// request allocation that this change would release, summed over replicas (not money)
-	ReleaseCPUMilli int64    `json:"releaseCpuMilli"`
-	ReleaseMemBytes int64    `json:"releaseMemBytes"`
+	ReleaseCPUMilli int64 `json:"releaseCpuMilli"`
+	ReleaseMemBytes int64 `json:"releaseMemBytes"`
 	// what the policy target would release ignoring the 25% step and safety (upper bound, informative)
-	PotentialCPUMilli int64  `json:"potentialCpuMilli"`
-	PotentialMemBytes int64  `json:"potentialMemBytes"`
+	PotentialCPUMilli int64    `json:"potentialCpuMilli"`
+	PotentialMemBytes int64    `json:"potentialMemBytes"`
 	Errors            []string `json:"errors,omitempty"`
 }
 

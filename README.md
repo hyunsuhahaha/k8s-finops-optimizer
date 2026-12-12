@@ -34,7 +34,7 @@ Git, GitHub PRs and Argo CD on every request.
 . .\scripts\env.ps1
 k3d cluster create finops --servers 1 --agents 1 --api-port 127.0.0.1:6550 --k3s-arg "--disable=traefik@server:0"
 docker build -t finops/testapp:0.2.0 testapp; k3d image import finops/testapp:0.2.0 -c finops
-docker build -f optimizer/Dockerfile -t finops/optimizer:0.2.0 .; k3d image import finops/optimizer:0.2.0 -c finops
+docker build -f optimizer/Dockerfile -t finops/optimizer:0.3.0 .; k3d image import finops/optimizer:0.3.0 -c finops
 $env:TF_VAR_gitops_repo_token = "<read token>"; $env:TF_VAR_optimizer_github_token = "<repo-scoped PR token>"
 terraform -chdir=infra/terraform init; terraform -chdir=infra/terraform apply
 kubectl -n finops-system port-forward svc/optimizer 18090:80   # dashboard: http://127.0.0.1:18090
@@ -44,6 +44,19 @@ Validation: `.\scripts\loadtest.ps1 -Workload <name> -Label before|after`, then
 
 ## Verified on a real k3d (k3s v1.35) cluster
 See [docs/05-experiments.md](docs/05-experiments.md) for the recorded runs, including the failure + revert path.
+
+### Dashboard
+
+Korean by default (English toggle), dark-first with a light theme, `Ctrl+K` command palette, keys `1`–`4` for pages.
+
+- **Cluster (3D)** — every running pod as a column on its node: translucent outer = request, solid inner = usage,
+  teal plate = proposed request. Each node's capacity is split into used / workload idle / cluster idle
+  (the Datadog/Kubecost split, in cores and bytes, not money). Click a pod for its numbers and verdict.
+- **Policy lab** — move percentile, headroom and step limits; every proposal is recomputed in the browser from the
+  same Prometheus samples (a port of `recommend.Recommend`). At server values it must match the server, and says so.
+- **Safety gate flow, validation bullets, write-path diagram** — the guard rails as pictures, with hover evidence.
+
+Design notes and market research: [docs/06-ui-research.md](docs/06-ui-research.md).
 
 ## Not in the MVP (on purpose)
 Node autoscaling, scheduler changes, HPA/VPA tuning, live in-place resizing, cost (OpenCost is Phase 4),

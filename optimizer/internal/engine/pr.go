@@ -55,9 +55,9 @@ func ParseMeta(body string) (*PRMeta, bool) {
 }
 
 type OptimizeResult struct {
-	PR       *gitops.PR `json:"pr"`
-	Branch   string     `json:"branch"`
-	Meta     PRMeta     `json:"meta"`
+	PR     *gitops.PR `json:"pr"`
+	Branch string     `json:"branch"`
+	Meta   PRMeta     `json:"meta"`
 }
 
 // Optimize opens a reduction PR. expectedRevision is the Git revision the caller saw; if Git moved
@@ -261,12 +261,12 @@ func optimizeBody(a *Analysis, m PRMeta, demo bool) string {
 }
 
 type PRStatus struct {
-	PR          gitops.PR            `json:"pr"`
-	Meta        *PRMeta              `json:"meta"`
-	Argo        *kube.ArgoStatus     `json:"argo,omitempty"`
-	Applied     *bool                `json:"applied,omitempty"` // live requests == PR values and rollout complete
-	AppliedNote string               `json:"appliedNote,omitempty"`
-	Validations []ValidationComment  `json:"validations"`
+	PR          gitops.PR           `json:"pr"`
+	Meta        *PRMeta             `json:"meta"`
+	Argo        *kube.ArgoStatus    `json:"argo,omitempty"`
+	Applied     *bool               `json:"applied,omitempty"` // live requests == PR values and rollout complete
+	AppliedNote string              `json:"appliedNote,omitempty"`
+	Validations []ValidationComment `json:"validations"`
 }
 
 type ValidationComment struct {

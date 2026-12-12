@@ -22,6 +22,7 @@ export interface Analysis {
   workload: {
     namespace: string; name: string; kind: string; replicas: number; readyReplicas: number
     revision: string; currentReplicaSet: string; revisionCreated: string; hpa: boolean; vpa: boolean; qosClass: string
+    pods?: string[]
     containers: { name: string; cpuRequestMilli: number; memRequestBytes: number; cpuLimitMilli: number; memLimitBytes: number }[]
   }
   managed: boolean; argoApp?: string; demoMode: boolean; windowStart: string; windowEnd: string
@@ -40,6 +41,12 @@ export interface Overview {
   workloads: number; managed: number; excludedBySafety: number; excludedKinds: number
   releasableCpuMilli: number; releasableMemBytes: number; potentialCpuMilli: number; potentialMemBytes: number
   analyses: Analysis[]
+  pods?: PodPlacement[]
+}
+export interface PodPlacement {
+  namespace: string; pod: string; node: string
+  requestCpuMilli: number; requestMemBytes: number
+  usageCpuMilli: number | null; usageMemBytes: number | null
 }
 export interface PodSeries { pod: string; points: { t: number; v: number }[] }
 export interface TimeSeries { container: string; cpuMilli: PodSeries[]; memoryBytes: PodSeries[] }

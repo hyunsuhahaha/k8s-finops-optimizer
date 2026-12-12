@@ -5,8 +5,8 @@ env:
   BG_CPU_MILLI: "20"
 resources:
   requests:
-    cpu: 400m
-    memory: 320Mi
+    cpu: 300m
+    memory: 256Mi
   limits:
     cpu: 800m
     memory: 320Mi

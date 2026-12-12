@@ -7,8 +7,8 @@ env:
   EXPERIMENT_RUN: "4" # bumped to start a fresh observation window (new ReplicaSet)
 resources:
   requests:
-    cpu: 400m
-    memory: 128Mi
+    cpu: 300m
+    memory: 96Mi
   limits:
     cpu: 1000m
     memory: 256Mi

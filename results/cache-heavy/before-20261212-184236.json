@@ -1,0 +1,1 @@
+{"label":"before","target":"http://cache-heavy.workloads.svc.cluster.local/","rateRps":30,"duration":"2m","start":"2026-12-12T09:40:32.597Z","end":"2026-12-12T09:42:32.597Z","throughputRps":29.175,"p50Ms":0,"p95Ms":0,"p99Ms":0,"errorRate":1,"requests":3501,"droppedIterations":192,"cpuRequest":"400m","memRequest":"320Mi"}

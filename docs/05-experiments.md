@@ -161,9 +161,12 @@ Findings:
   needs ~400m, so the PR's 300m was below what its own validation profile uses — the same mismatch that failed
   in E6, now caught before merge. It also means any PR whose load-test rate exceeds what the reduced request
   covers will be flagged right after its baseline. If the profile is not realistic traffic, lower the rate.
-- One comment per state change keeps the PR quiet, but the comment keeps its first numbers (310m), while the
-  live analysis later said 650m. The dashboard shows the comment, not a live recompute. Updating the comment in
-  place is a possible improvement.
+- One comment per state change keeps the PR quiet, but in 0.5.0 the comment kept its first numbers (310m) while
+  the live analysis later said 650m. **Fixed in 0.5.1:** while a PR stays stale and the reasons change, the
+  existing warning is edited in place ("flagged since …, updated …"); edits do not notify, a recovery still
+  posts a new comment. Live re-run (PR #10, fresh window): 15:14Z warning at target 460m after the baseline →
+  4-minute 80 rps peak → 15:16Z the same comment (id unchanged, `updated_at` moved) shows 610m (P95 503m),
+  matching the live analysis; still exactly one recheck comment. No further edits while the numbers held.
 - "Not enough data" (new ReplicaSet, coverage) is no verdict and posts nothing; covered by unit tests, not
   exercised live here.
 

@@ -1,0 +1,1 @@
+{"label":"e7b-peak","target":"http://checkout-api.workloads.svc.cluster.local/","rateRps":80,"duration":"240s","start":"2026-12-12T15:14:50.146Z","end":"2026-12-12T15:18:50.146Z","throughputRps":80.00416666666666,"p50Ms":5.525277,"p95Ms":5.798396,"p99Ms":6.001321,"errorRate":0,"requests":19201,"droppedIterations":0,"cpuRequest":"400m","memRequest":"128Mi"}

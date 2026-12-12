@@ -7,8 +7,8 @@ env:
   EXPERIMENT_RUN: "2" # bumped to start a fresh observation window (new ReplicaSet)
 resources:
   requests:
-    cpu: 400m
-    memory: 128Mi
+    cpu: 300m
+    memory: 96Mi
   limits:
     cpu: 1000m
     memory: 256Mi
@@ -16,4 +16,4 @@ nodeSelector:
   kubernetes.io/hostname: k3d-exp-0
 # dedicated experiment node (2 physical cores via cpuset, tainted so only experiment pods land here)
 tolerations:
-  - { key: finops.io/experiment, operator: Exists, effect: NoSchedule }
+  - {key: finops.io/experiment, operator: Exists, effect: NoSchedule}

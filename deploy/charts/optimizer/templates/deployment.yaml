@@ -22,7 +22,8 @@ spec:
         checksum/config: {{ toYaml .Values.config | sha256sum }}
     spec:
       serviceAccountName: optimizer
-      securityContext: { runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      # distroless "nonroot" is UID 65532; numeric so the kubelet can verify runAsNonRoot
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: optimizer
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

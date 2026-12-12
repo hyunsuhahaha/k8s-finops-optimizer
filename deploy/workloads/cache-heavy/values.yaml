@@ -10,3 +10,6 @@ resources:
   limits:
     cpu: 800m
     memory: 320Mi
+# pinned for the CPU-contention experiment (docs/05-experiments.md)
+nodeSelector:
+  kubernetes.io/hostname: k3d-finops-agent-0

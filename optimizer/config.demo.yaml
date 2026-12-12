@@ -1,0 +1,46 @@
+# Demo mode: short windows so the workflow can be exercised locally in minutes.
+# Results are labelled as demo in the dashboard and PR body; they are NOT long-term recommendations.
+listen: "127.0.0.1:18090"
+prometheusURL: http://localhost:9090
+demoMode: true
+helmBinary: helm
+staticDir: ../dashboard/dist
+policy:
+  observationWindow: 2h
+  minObservation: 10m
+  step: 30s
+  rateWindow: 1m
+  minCoverage: 0.8
+  cpuPercentile: 0.95
+  cpuHeadroom: 1.2
+  memHeadroom: 1.25
+  maxStepDown: 0.25
+  cpuStepMilli: 10
+  memStepMiB: 8
+  minCpuMilli: 10
+  minMemMiB: 16
+  maxThrottleRatio: 0.10
+  minReductionRatio: 0.05
+validation:
+  minThroughputRatio: 0.95
+  maxP95IncreaseRatio: 1.5
+  maxP95Ms: 250
+  maxErrorRate: 0.01
+github:
+  owner: hyunsuhahaha
+  repo: k8s-finops-optimizer
+  baseBranch: main
+  tokenEnv: GITHUB_TOKEN
+workloads:
+  - { namespace: workloads, deployment: backend-api, argoApp: backend-api, releaseName: backend-api,
+      chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/backend-api/values.yaml,
+      containers: { app: resources.requests } }
+  - { namespace: workloads, deployment: worker, argoApp: worker, releaseName: worker,
+      chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/worker/values.yaml,
+      containers: { app: resources.requests } }
+  - { namespace: workloads, deployment: cache-heavy, argoApp: cache-heavy, releaseName: cache-heavy,
+      chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/cache-heavy/values.yaml,
+      containers: { app: resources.requests } }
+  - { namespace: workloads, deployment: web-hpa, argoApp: web-hpa, releaseName: web-hpa,
+      chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/web-hpa/values.yaml,
+      containers: { app: resources.requests } }

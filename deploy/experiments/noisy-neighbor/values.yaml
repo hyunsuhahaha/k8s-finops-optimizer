@@ -1,0 +1,15 @@
+# CPU-contention generator for the failure experiment. Not registered with the optimizer.
+# replicaCount is raised only while the experiment runs (via Git, so Argo CD self-heal agrees).
+replicaCount: 0
+env:
+  BG_CPU_MILLI: "1000"
+  BASE_MEM_MIB: "8"
+resources:
+  requests:
+    cpu: 400m
+    memory: 32Mi
+  limits:
+    cpu: 1000m
+    memory: 64Mi
+nodeSelector:
+  kubernetes.io/hostname: k3d-finops-agent-0

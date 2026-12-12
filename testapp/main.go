@@ -30,6 +30,10 @@ func envInt(k string, def int) int {
 
 var sink atomic.Uint64
 
+// ballast is package-level so BASE_MEM_MIB stays resident for the process lifetime
+// (a local slice would be collected once main blocks in ListenAndServe).
+var ballast []byte
+
 func burn(d time.Duration) {
 	end := time.Now().Add(d)
 	x := uint64(1)
@@ -53,8 +57,8 @@ func main() {
 	reqMem := envInt("REQ_MEM_KIB", 0) * 1024
 	bgMilli := envInt("BG_CPU_MILLI", 0)
 
-	base := make([]byte, envInt("BASE_MEM_MIB", 32)<<20)
-	touch(base)
+	ballast = make([]byte, envInt("BASE_MEM_MIB", 32)<<20)
+	touch(ballast)
 
 	if bgMilli > 0 {
 		go func() {
@@ -80,7 +84,6 @@ func main() {
 		}
 		fmt.Fprintln(w, "ok")
 	})
-	runtime.KeepAlive(base)
 	log.Println("listening on :8080")
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }

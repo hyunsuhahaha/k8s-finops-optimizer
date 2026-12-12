@@ -6,8 +6,8 @@ env:
   GOMEMLIMIT: 250MiB # keep Go's GC target under the 320Mi limit
 resources:
   requests:
-    cpu: 300m
-    memory: 256Mi
+    cpu: 400m
+    memory: 320Mi
   limits:
     cpu: 800m
     memory: 320Mi

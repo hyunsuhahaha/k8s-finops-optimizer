@@ -83,9 +83,12 @@ Then the safety guard runs; any failed check blocks the PR (details in [docs/](d
 - Argo CD syncs the change; pods roll with the new requests.
 - The optimizer confirms the live requests equal the PR's values and the rollout finished.
 - k6 runs the same load profile as before the change and compares throughput, P95 latency and error rate.
-  The result is posted as a PR comment.
-- If it should be undone, *Revert* opens a PR restoring the previous values — same Git → merge → Argo CD path,
-  never `kubectl patch` or `rollout undo`.
+  This is automatic for workloads with a `loadTest` entry: the optimizer measures a baseline when it opens the
+  PR, then measures again after the rollout settles. A failed run is repeated once; only two failures in a row
+  count. The result is posted as a PR comment. k6 runs as a process in the optimizer pod, so RBAC stays read-only.
+- If validation fails, the optimizer opens a revert PR by itself (or press *Revert*). It restores the previous
+  values through the same Git → merge → Argo CD path, never `kubectl patch` or `rollout undo`. **Merging the
+  revert is still a human decision**, and the revert is checked against the original baseline after it lands.
 
 **Prerequisite:** the target app must be deployed from Helm values in Git via Argo CD. An app applied by hand with
 `kubectl` has no Git file to change, so the optimizer can analyse it but cannot open a PR for it.
@@ -148,6 +151,14 @@ before/after latency check. Shown: PR #3 passed validation and was then reverted
 the revert path; see [docs/05-experiments.md](docs/05-experiments.md).
 
 ![Change history](docs/images/changes.png)
+
+**Real failure → automatic revert PR (E6).** Under CPU contention (cpu.weight, no CFS quota) cutting
+`checkout-api` from 400m to 300m turned 80 rps at P95 ~150 ms into P95 5 s with 20–46 % errors, with 0 %
+CPU throttling. The optimizer measured the baseline when it opened the PR, measured again after the merge,
+confirmed the failure with a second run, and opened the revert PR. After a human merged it, the recovery
+check passed (P95 145 ms, 0 errors). Details, calibration and caveats: [E6](docs/05-experiments.md).
+
+![Automatic revert PR on the Change history page](docs/images/auto-revert.png)
 
 <details><summary>More: full overview page, light theme, policy lab still</summary>
 

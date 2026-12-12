@@ -72,6 +72,75 @@ Findings to act on:
 
 Teardown: neighbors scaled to 0 via Git; `docker update --cpus 0` removed the node limit.
 
+## E6 — Real failure, automatic validation and automatic revert PR (checkout-api, PRs #5–#8)
+Goal: make the failure E5 could not produce, and run the whole loop without a human starting any test:
+PR → baseline k6 → (human merge) → Argo CD → k6 after → compare → revert PR → (human merge) → recovery check.
+
+**Setup.** A dedicated k3d agent `k3d-exp-0`, pinned to 2 host cores with `--cpuset-cpus 10-11` (no CFS
+quota, so cgroup `cpu.weight` decides who gets CPU), all other k3d containers moved to cores 0-9, node tainted
+`finops.io/experiment` so only experiment pods land there. On it: `checkout-api` (registered, 400m request,
+1000m limit, 5 ms CPU per request), 6 × `noisy-neighbor` (400m request, want 1000m each), and an unregistered
+twin `checkout-ab` at 300m for A/B calibration. k6 runs from the optimizer pod on the server node.
+Moving to the dedicated node was needed: on the shared agent, Argo CD, Prometheus and other workloads
+made neighbor CPU swing between 0.15 and 1.4 cores, so the contention was not stable.
+
+**Calibration (60 s, 15 s warm-up, alternating 400m / 300m).**
+
+| rps | 400m P95 / errors | 300m P95 / errors |
+|---|---|---|
+| 20 | 27, 67 ms / 0 % | 35, 34 ms / 0 % |
+| 40 | 1,774, 42 ms / 0 % | 73, 80 ms / 0 % |
+| 60 | 723, 85 ms / 0 % | 623, 404 ms / 0 % |
+| 65 | 355, 1,029 ms / 0 % | 5,014 ms / **60 %**, 231 ms / 0 % |
+| 80 | 2,920 ms / 0.1 %, 429 ms / 0 % | 5,075 ms / **75 %**, 5,037 ms / **42 %** |
+
+Below ~65 rps the two are indistinguishable (noise > effect). At 80 rps 300m fails hard in both runs (k6
+timeouts at 5 s), while 400m keeps throughput and errors near zero. The validation profile was set to **80 rps**.
+
+**Run 1 (0.4.1, single measurement) — PRs #5 / #6.**
+
+| Step | Result |
+|---|---|
+| Analysis after a fresh 10 m window | Overprovisioned, all safety checks pass → 400m→300m, 128Mi→96Mi |
+| `POST …/optimize` → PR #5 | baseline posted automatically: 80 rps, P95 133.8 ms, 0 % errors |
+| Human merge → Argo CD | live 300m/96Mi |
+| Automatic validation (no human action) | **failed**: 74.4 rps, P95 5,032.8 ms, errors 46.1 %; throttling 0 % |
+| Automatic revert | revert PR #6 opened by the optimizer, comment on #5; diff restores exactly 400m/128Mi |
+| Human merge #6 → Argo CD | live 400m/128Mi |
+| Automatic recovery check | **failed**: 78.6 rps, P95 1,867 ms, 0 % errors |
+| 3 manual runs a few minutes later (400m) | P95 127.8 / 118.0 / 114.5 ms, 0 % errors |
+
+The recovery "failure" was the check, not the system: it measured the new pod 20 s after rollout, before
+it settled under contention. The same mistake on an optimize PR would open a revert PR for a change that is fine.
+
+**Fix (0.4.2).** `settle` 20 s → 60 s, and a failed run is repeated once after `confirmDelay` (60 s); the
+change counts as failed only if both runs fail. The PR comment shows both. Unit tests and `go vet` pass.
+
+**Run 2 (0.4.2, confirmation) — PRs #7 / #8.**
+
+| Step | Result |
+|---|---|
+| Fresh window → PR #7 | baseline automatic: 80 rps, P95 154.0 ms, 0 % errors |
+| Human merge → Argo CD → automatic validation | run 1 P95 4,353.7 ms / 19.8 % errors; run 2 P95 5,000.5 ms / 23.8 % errors → **failure confirmed** |
+| Automatic revert | revert PR #8 opened; comment on #7 |
+| Human merge #8 → Argo CD → automatic recovery check | run 1 P95 275.6 ms (over the 250 ms SLO); run 2 P95 145.4 ms, 80 rps, 0 % → **passed**, first run marked transient |
+
+![Change history after run 2](images/auto-revert.png)
+
+**What this shows.** Under weight-based contention a 25 % request cut on a CPU-bound service can turn a
+healthy 80 rps (P95 ~150 ms) into timeouts (P95 5 s, 20–46 % errors) with **zero CFS throttling** — the
+signal people usually watch would have said "fine". Usage-based rightsizing from a quiet window cannot see
+this; only a post-change load test does. The loop caught it twice without a human starting anything, and
+each time the optimizer stopped at an open revert PR. Merging stayed human.
+
+Limits: one service, one machine, two runs; the threshold (80 rps) was chosen from calibration to sit
+between the two capacities, so this demonstrates the mechanism, not how often it happens in production.
+Two runs are better than one but still a small sample; near saturation the noise is about ×10 (see 400m
+at 40–65 rps above).
+
+Teardown: neighbors and the A/B twin scaled to 0 via Git; `k3d-exp-0` deleted; all k3d containers back to
+all host cores.
+
 ## Git authorship note
 Commits up to `8509360` were made with the global git email, which GitHub maps to a different account
 (`sufkdkes`). All authentication (push, PRs, API) used `hyunsuhahaha`. The repo-local identity is now the

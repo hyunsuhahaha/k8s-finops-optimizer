@@ -141,6 +141,32 @@ at 40–65 rps above).
 Teardown: neighbors and the A/B twin scaled to 0 via Git; `k3d-exp-0` deleted; all k3d containers back to
 all host cores.
 
+## E7 — Open-PR recheck (checkout-api, PR #9)
+Goal: a PR is opened from one analysis but merged later; check that the optimizer notices when the evidence
+changes in between, and only warns (no close, no edit).
+
+| Step | Result |
+|---|---|
+| 0.5.0 deployed, recheck every 1 m | log: `recheck: on (every 1m0s)` |
+| Idle window 13:44–14:24 (CPU P95 16m) → `POST …/optimize` | PR #9: 400m→300m, 128Mi→96Mi |
+| Automatic baseline k6, 80 rps for 60 s | P95 6.5 ms, 0 errors (uncontended node) |
+| Next recheck, 14:27 | **comment "Evidence changed — do not merge as is"**: CPU policy target now 310m (P95 255m × 1.2) > 300m |
+| 4-minute 80 rps peak (`scripts/loadtest.ps1`) | analysis: CPU P95 534m, target 650m; state stays stale, no further comment |
+| Reviewer closes #9 | the optimizer never touched the PR |
+
+![Recheck warning on the Change history page](images/recheck.png)
+
+Findings:
+- The warning fired from the **automatic baseline alone**, before the peak. That is consistent: 80 rps × 5 ms
+  needs ~400m, so the PR's 300m was below what its own validation profile uses — the same mismatch that failed
+  in E6, now caught before merge. It also means any PR whose load-test rate exceeds what the reduced request
+  covers will be flagged right after its baseline. If the profile is not realistic traffic, lower the rate.
+- One comment per state change keeps the PR quiet, but the comment keeps its first numbers (310m), while the
+  live analysis later said 650m. The dashboard shows the comment, not a live recompute. Updating the comment in
+  place is a possible improvement.
+- "Not enough data" (new ReplicaSet, coverage) is no verdict and posts nothing; covered by unit tests, not
+  exercised live here.
+
 ## Git authorship note
 Commits up to `8509360` were made with the global git email, which GitHub maps to a different account
 (`sufkdkes`). All authentication (push, PRs, API) used `hyunsuhahaha`. The repo-local identity is now the

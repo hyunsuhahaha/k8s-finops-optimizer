@@ -90,6 +90,10 @@ Then the safety guard runs; any failed check blocks the PR (details in [docs/](d
   This is automatic for workloads with a `loadTest` entry: the optimizer measures a baseline when it opens the
   PR, then measures again after the rollout settles. A failed run is repeated once; only two failures in a row
   count. The result is posted as a PR comment. k6 runs as a process in the optimizer pod, so RBAC stays read-only.
+- While a PR is open the workload keeps running: the optimizer re-analyses it every few minutes and comments
+  **"Evidence changed — do not merge as is"** if the PR's values no longer follow the policy, a relevant safety
+  check now fails, or main changed under it (and again when the evidence supports it). It never closes or edits
+  the PR. See [E7](docs/05-experiments.md).
 - If validation fails, the optimizer opens a revert PR by itself (or press *Revert*). It restores the previous
   values through the same Git → merge → Argo CD path, never `kubectl patch` or `rollout undo`. **Merging the
   revert is still a human decision**, and the revert is checked against the original baseline after it lands.

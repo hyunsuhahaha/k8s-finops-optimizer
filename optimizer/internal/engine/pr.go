@@ -260,7 +260,7 @@ func optimizeBody(a *Analysis, m PRMeta, demo bool) string {
 		}
 		fmt.Fprintf(&b, "- %s %s — %s\n", mark, c.Name, c.Detail)
 	}
-	b.WriteString("\n### Risks\n- CPU: lower requests reduce the CPU share under node contention; limits are unchanged so peak bursts are still capped at the old limit.\n- Memory: requests affect scheduling only; OOM depends on the (unchanged) limit, but a node under memory pressure evicts pods exceeding requests first.\n- Validation after merge: run the k6 comparison; on failure use the dashboard to open a revert PR.\n")
+	b.WriteString("\n### Risks\n- CPU: lower requests reduce the CPU share under node contention; limits are unchanged so peak bursts are still capped at the old limit.\n- Memory: requests affect scheduling only; OOM depends on the (unchanged) limit, but a node under memory pressure evicts pods exceeding requests first.\n- Validation after merge: k6 compares before/after; a confirmed failure opens a revert PR. While this PR is open it is re-analysed and a comment appears if the evidence changes.\n")
 	return b.String()
 }
 
@@ -274,6 +274,7 @@ type PRStatus struct {
 	Baseline    json.RawMessage     `json:"baseline,omitempty"` // k6 summary at the "before" values (optimize PRs)
 	Running     string              `json:"running,omitempty"`  // "baseline" | "validation" while k6 runs
 	AutoRevert  int                 `json:"autoRevertPr,omitempty"`
+	Recheck     *RecheckResult      `json:"recheck,omitempty"` // latest open-PR recheck comment
 }
 
 type ValidationComment struct {
@@ -329,6 +330,9 @@ func (e *Engine) PRs(ctx context.Context) ([]PRStatus, error) {
 					if json.Unmarshal([]byte(m[1]), &ar) == nil {
 						st.AutoRevert = ar.RevertPR
 					}
+				}
+				if r := lastRecheck([]string{c.Body}); r != nil {
+					st.Recheck = r
 				}
 				if m := validationRe.FindStringSubmatch(c.Body); m != nil {
 					st.Validations = append(st.Validations, ValidationComment{Result: json.RawMessage(m[1]), URL: c.HTMLURL, Created: c.CreatedAt.Format("2006-01-02 15:04:05Z07:00")})

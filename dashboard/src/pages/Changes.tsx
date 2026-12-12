@@ -34,6 +34,19 @@ const tr = (s?: string): string | undefined => {
   return L(ko[s] ?? s, s)
 }
 
+/** Recheck reasons come from the optimizer in English; translate the known shapes. */
+const trReason = (s: string): string => {
+  let m = /^(\S+) (CPU|memory): policy target is now (\S+) \((P95|max) ([^)]+)\); this PR sets (\S+)$/.exec(s)
+  if (m) return L(`${m[1]} ${m[2] === 'CPU' ? 'CPU' : '메모리'}: 정책 목표가 이제 ${m[3]} (${m[4]} ${m[5]})인데 이 PR은 ${m[6]}로 낮춥니다`, s)
+  m = /^(\S+): main changed since this PR \(main has (.+), the PR was made from (.+)\)$/.exec(s)
+  if (m) return L(`${m[1]}: PR 이후 main 값이 바뀌었습니다 (main ${m[2]}, PR 기준 ${m[3]})`, s)
+  m = /^Safety check failed now: (.+?) — (.*)$/.exec(s)
+  if (m) return L(`안전 검사 실패: ${tr(m[1]) ?? m[1]} — ${m[2]}`, s)
+  return s
+}
+
+const runs = (note?: string) => (note?.startsWith('First run failed') ? 2 : 1)
+
 function lifecycle(s: PRStatus, all: PRStatus[]): { label: string; state: StepState; note?: string }[] {
   const merged = !!s.pr.merged_at
   const closed = s.pr.state === 'closed' && !merged
@@ -52,6 +65,9 @@ function lifecycle(s: PRStatus, all: PRStatus[]): { label: string; state: StepSt
   return [
     { label: L('PR 생성', 'PR opened'), state: 'done' },
     { label: s.running === 'baseline' ? L('기준 측정 중…', 'Measuring baseline…') : L('기준 측정', 'Baseline'), state: s.baseline ? 'done' : s.running === 'baseline' ? 'wait' : 'skip' },
+    ...(s.pr.state === 'open' && s.recheck
+      ? [{ label: s.recheck.state === 'stale' ? L('근거 변경', 'Evidence changed') : L('근거 재확인', 'Evidence rechecked'), state: (s.recheck.state === 'stale' ? 'fail' : 'done') as StepState }]
+      : []),
     { label: closed ? L('머지 없이 닫힘', 'Closed without merge') : L('리뷰·머지', 'Reviewed & merged'), state: merged ? 'done' : closed ? 'fail' : 'wait' },
     { label: L('Argo CD 반영', 'Argo CD applied'), state: merged && (s.applied || revertedBy) ? 'done' : merged ? 'wait' : 'skip', note: tr(s.appliedNote) },
     { label: s.running === 'validation' ? L('k6 검증 중…', 'Validating…') : L('k6 검증', 'k6 validated'), state: last ? (last.passed ? 'done' : 'fail') : merged ? 'wait' : 'skip' },
@@ -115,12 +131,19 @@ export function Changes({ store }: { store: Store }) {
                 {s.applied === false && s.appliedNote && <p className="dim small">{tr(s.appliedNote)}</p>}
                 {s.running && <p className="running-note">● {s.running === 'baseline' ? L('k6로 변경 전 기준값을 측정하고 있습니다 (옵티마이저 파드 안에서 실행).', 'Measuring the baseline with k6 (run inside the optimizer pod).') : L('k6로 변경 후 성능을 측정하고 있습니다.', 'Measuring after the change with k6.')}</p>}
                 {s.baseline && !last && <p className="dim small">{L('기준값', 'Baseline')}: {s.baseline.cpuRequest} · {s.baseline.rateRps} rps · P95 {s.baseline.p95Ms.toFixed(1)}ms · {L('처리량', 'throughput')} {s.baseline.throughputRps.toFixed(1)} rps · {L('머지·반영 후 자동으로 같은 조건에서 비교합니다.', 'compared automatically under the same profile after merge and sync.')}</p>}
+                {s.pr.state === 'open' && s.recheck?.state === 'stale' && (
+                  <div className="alert crit">
+                    ⚠ {L('재분석 결과 근거가 바뀌었습니다. 이대로 머지하지 마세요.', 'Re-analysis no longer supports this PR. Do not merge it as is.')}
+                    <ul className="recheck-reasons">{(s.recheck.reasons ?? []).map((r) => <li key={r}>{trReason(r)}</li>)}</ul>
+                    <span className="dim small">{L(`분석 구간 ${s.recheck.window ?? ''} · 옵티마이저는 PR을 닫거나 수정하지 않습니다.`, `window ${s.recheck.window ?? ''} · the optimizer never closes or edits PRs.`)}</span>
+                  </div>
+                )}
                 {s.autoRevertPr && <div className="alert crit">↩ {L(`검증 실패로 옵티마이저가 Revert PR #${s.autoRevertPr}을 자동으로 열었습니다. 머지는 사람이 결정합니다.`, `Validation failed, so the optimizer opened revert PR #${s.autoRevertPr}. Merging it is a human decision.`)}</div>}
                 {last && (
                   <div className="validation">
                     <div className="validation-h">
                       <b>{L('부하 테스트 검증', 'Load-test validation')}</b>
-                      <span className="dim">{L(`${last.result.after.rateRps} rps · 각 ${last.result.after.duration} · ${s.validations.length}회`, `${last.result.after.rateRps} rps · ${last.result.after.duration} each side · ${s.validations.length} run(s)`)}</span>
+                      <span className="dim">{L(`${last.result.after.rateRps} rps · 각 ${last.result.after.duration} · ${runs(last.result.note)}회`, `${last.result.after.rateRps} rps · ${last.result.after.duration} each side · ${runs(last.result.note)} run(s)`)}</span>
                       <span className={`st ${last.result.passed ? 'ok' : 'crit'}`}>{last.result.passed ? `✓ ${L('통과', 'passed')}` : `✕ ${L('실패', 'failed')}`}</span>
                       <a href={last.url} target="_blank" rel="noreferrer" className="small">{L('PR 코멘트', 'PR comment')}</a>
                     </div>

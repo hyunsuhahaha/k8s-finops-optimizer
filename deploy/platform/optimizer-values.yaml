@@ -5,6 +5,7 @@ nodeSelector:
 config:
   validation:
     auto: { enabled: true, autoRevert: true, interval: 30s, lookback: 24h, settle: 60s, confirmDelay: 60s }
+  recheck: { enabled: true, interval: 1m }
   workloads:
     - { namespace: workloads, deployment: backend-api, argoApp: backend-api, releaseName: backend-api,
         chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/backend-api/values.yaml,

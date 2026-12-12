@@ -68,6 +68,7 @@ export interface PRStatus {
   baseline?: LoadResult
   running?: 'baseline' | 'validation'
   autoRevertPr?: number
+  recheck?: { state: 'ok' | 'stale' | 'unknown'; reasons?: string[]; at: string; window?: string }
 }
 
 export interface Config {

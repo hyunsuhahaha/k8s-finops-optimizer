@@ -207,11 +207,43 @@ func chartTarball(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-// ---------- fake Prometheus: every scalar query answers 0 ----------
+// ---------- fake Prometheus ----------
+// Range queries return a flat CPU (millicores) / working-set (MiB) series at every step;
+// scalar queries (restarts, OOM, throttling, replica changes) answer 0.
 
-func fakeProm() *httptest.Server {
+type fakePromState struct {
+	mu      sync.Mutex
+	cpuMill float64
+	memMiB  float64
+}
+
+func (f *fakePromState) set(cpuMilli, memMiB float64) {
+	f.mu.Lock()
+	f.cpuMill, f.memMiB = cpuMilli, memMiB
+	f.mu.Unlock()
+}
+
+func fakeProm(st *fakePromState) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, `{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[%d,"0"]}]}}`, time.Now().Unix())
+		q := r.FormValue("query")
+		if !strings.HasSuffix(r.URL.Path, "query_range") {
+			fmt.Fprintf(w, `{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[%d,"0"]}]}}`, time.Now().Unix())
+			return
+		}
+		st.mu.Lock()
+		v := st.cpuMill
+		if strings.Contains(q, "memory_working_set") {
+			v = st.memMiB * (1 << 20)
+		}
+		st.mu.Unlock()
+		start, _ := strconv.ParseInt(r.FormValue("start"), 10, 64)
+		end, _ := strconv.ParseInt(r.FormValue("end"), 10, 64)
+		step, _ := strconv.ParseFloat(r.FormValue("step"), 64)
+		var pts []string
+		for t := start; t <= end; t += int64(step) {
+			pts = append(pts, fmt.Sprintf(`[%d,"%g"]`, t, v))
+		}
+		fmt.Fprintf(w, `{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"pod":"checkout-api-0"},"values":[%s]}]}}`, strings.Join(pts, ","))
 	}))
 }
 
@@ -269,6 +301,7 @@ type harness struct {
 	e       *Engine
 	gh      *fakeGH
 	cluster *fakeCluster
+	prom    *fakePromState
 	queue   string
 }
 
@@ -278,7 +311,8 @@ func newHarness(t *testing.T, k6Results ...string) *harness {
 		branches: map[string]map[string][]byte{}, comments: map[int][]string{}, chartTar: chartTarball(t)}
 	ghs := httptest.NewServer(gh)
 	t.Cleanup(ghs.Close)
-	prom := fakeProm()
+	pst := &fakePromState{cpuMill: 50, memMiB: 40}
+	prom := fakeProm(pst)
 	t.Cleanup(prom.Close)
 
 	queue := filepath.Join(t.TempDir(), "k6-queue")
@@ -293,6 +327,8 @@ func newHarness(t *testing.T, k6Results ...string) *harness {
 
 	cfg := config.Default()
 	cfg.HelmBinary = helmBinary(t)
+	cfg.Policy.MinObservation = config.Duration{Duration: 10 * time.Minute}
+	cfg.Policy.Step = config.Duration{Duration: time.Minute}
 	cfg.Validation.MaxP95IncreaseRatio, cfg.Validation.MaxP95Ms = 1.5, 250
 	cfg.Validation.Auto = config.AutoValidation{Enabled: true, AutoRevert: true, K6Binary: os.Args[0], Script: "unused.js",
 		Interval: config.Duration{Duration: time.Second}, Lookback: config.Duration{Duration: 24 * time.Hour},
@@ -315,7 +351,7 @@ func newHarness(t *testing.T, k6Results ...string) *harness {
 		fmt.Sprintf("body\n\n<!-- %s %s -->\n", metaTag, mj), true)
 	gh.comments[1] = []string{"## Baseline measured\n\n<!-- finops-baseline " + loadJSON(80, 80, 150, 0) + " -->"}
 	cluster.rollTo(t, "300m", "96Mi", 5*time.Minute)
-	return &harness{e: e, gh: gh, cluster: cluster, queue: queue}
+	return &harness{e: e, gh: gh, cluster: cluster, prom: pst, queue: queue}
 }
 
 // helmBinary finds helm; locally the test is skipped without it, in CI it must be there.

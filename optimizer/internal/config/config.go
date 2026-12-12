@@ -70,6 +70,13 @@ type LoadTest struct {
 //   - when an optimize PR is opened: baseline run at the current (before) values, posted as a PR comment
 //   - when a merged PR is applied (Argo CD synced, rollout complete): after run, compared, posted
 //   - if it fails and AutoRevert is set: a revert PR is opened. Merging it is still a human decision.
+//
+// Recheck re-analyses open optimize PRs and comments when their evidence no longer holds.
+type Recheck struct {
+	Enabled  bool     `json:"enabled"`
+	Interval Duration `json:"interval"`
+}
+
 type AutoValidation struct {
 	Enabled    bool     `json:"enabled"`
 	K6Binary   string   `json:"k6Binary"`
@@ -110,6 +117,7 @@ type Config struct {
 	Policy            Policy     `json:"policy"`
 	GitHub            GitHub     `json:"github"`
 	Validation        Validation `json:"validation"`
+	Recheck           Recheck    `json:"recheck"`
 	Workloads         []Workload `json:"workloads"`
 }
 
@@ -148,7 +156,8 @@ func Default() *Config {
 			MaxThrottleRatio:  0.10,
 			MinReductionRatio: 0.05,
 		},
-		GitHub: GitHub{BaseBranch: "main", TokenEnv: "GITHUB_TOKEN"},
+		GitHub:  GitHub{BaseBranch: "main", TokenEnv: "GITHUB_TOKEN"},
+		Recheck: Recheck{Enabled: true, Interval: Duration{2 * time.Minute}},
 		Validation: Validation{MinThroughputRatio: 0.95, MaxP95IncreaseRatio: 1.2, MaxP95Ms: 200, MaxErrorRate: 0.01,
 			Auto: AutoValidation{K6Binary: "k6", Script: "/app/k6/script.js", Interval: Duration{30 * time.Second},
 				Lookback: Duration{24 * time.Hour}, Settle: Duration{60 * time.Second}, ConfirmDelay: Duration{60 * time.Second}}},

@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: optimizer
+  namespace: argocd
+spec:
+  project: default
+  destination: { server: https://kubernetes.default.svc, namespace: finops-system }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+  source:
+    repoURL: https://github.com/hyunsuhahaha/k8s-finops-optimizer.git
+    targetRevision: main
+    path: deploy/charts/optimizer
+    helm:
+      valueFiles: [../../platform/optimizer-values.yaml]

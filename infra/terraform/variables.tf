@@ -23,3 +23,8 @@ variable "argocd_apps_chart_version" {
   type    = string
   default = "2.0.10"
 }
+variable "optimizer_github_token" {
+  description = "Token the optimizer uses to open PRs (scope it to the GitOps repo: contents + pull requests). Pass via TF_VAR_optimizer_github_token."
+  type        = string
+  sensitive   = true
+}

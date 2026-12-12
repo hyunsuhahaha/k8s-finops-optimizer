@@ -56,3 +56,13 @@ resource "helm_release" "root_app" {
     }
   })]
 }
+
+# Access control for the optimizer: its GitHub credential lives only in this Secret (not in Git).
+# The read-only RBAC itself ships with the optimizer chart via Argo CD.
+resource "kubernetes_secret_v1" "optimizer_github" {
+  metadata {
+    name      = "optimizer-github"
+    namespace = kubernetes_namespace_v1.platform["finops-system"].metadata[0].name
+  }
+  data = { GITHUB_TOKEN = var.optimizer_github_token }
+}

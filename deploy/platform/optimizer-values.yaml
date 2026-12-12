@@ -1,0 +1,15 @@
+# Registered workloads (explicit opt-in) and environment settings for the in-cluster optimizer.
+config:
+  workloads:
+    - { namespace: workloads, deployment: backend-api, argoApp: backend-api, releaseName: backend-api,
+        chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/backend-api/values.yaml,
+        containers: { app: resources.requests } }
+    - { namespace: workloads, deployment: worker, argoApp: worker, releaseName: worker,
+        chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/worker/values.yaml,
+        containers: { app: resources.requests } }
+    - { namespace: workloads, deployment: cache-heavy, argoApp: cache-heavy, releaseName: cache-heavy,
+        chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/cache-heavy/values.yaml,
+        containers: { app: resources.requests } }
+    - { namespace: workloads, deployment: web-hpa, argoApp: web-hpa, releaseName: web-hpa,
+        chartPath: deploy/charts/testapp, valuesFile: deploy/workloads/web-hpa/values.yaml,
+        containers: { app: resources.requests } }

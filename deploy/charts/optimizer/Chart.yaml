@@ -1,0 +1,5 @@
+apiVersion: v2
+name: optimizer
+description: FinOps resource optimizer (read-only cluster access; changes go through GitHub PRs)
+version: 0.1.0
+appVersion: "0.1.0"

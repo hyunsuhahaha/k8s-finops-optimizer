@@ -1,0 +1,25 @@
+image:
+  repository: finops/optimizer
+  tag: 0.1.0
+  pullPolicy: IfNotPresent
+githubSecret: optimizer-github   # created by Terraform; key GITHUB_TOKEN
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 500m, memory: 256Mi }
+# config.yaml contents (see optimizer/config.demo.yaml for all fields)
+config:
+  listen: ":8090"
+  prometheusURL: http://monitoring-prometheus-server.monitoring.svc.cluster.local
+  demoMode: true
+  helmBinary: /usr/local/bin/helm
+  staticDir: /app/dist
+  policy:
+    observationWindow: 2h
+    minObservation: 10m
+    step: 30s
+    rateWindow: 1m
+  validation:
+    maxP95IncreaseRatio: 1.5
+    maxP95Ms: 250
+  github: { owner: hyunsuhahaha, repo: k8s-finops-optimizer, baseBranch: main, tokenEnv: GITHUB_TOKEN }
+  workloads: []

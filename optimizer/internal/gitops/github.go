@@ -151,9 +151,15 @@ func (g *GitHub) Comment(ctx context.Context, pr int, body string) error {
 }
 
 type IssueComment struct {
+	ID        int64     `json:"id"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
 	HTMLURL   string    `json:"html_url"`
+}
+
+// EditComment replaces the body of an existing issue/PR comment (edits do not notify watchers).
+func (g *GitHub) EditComment(ctx context.Context, id int64, body string) error {
+	return g.do(ctx, "PATCH", g.repoPath(fmt.Sprintf("/issues/comments/%d", id)), map[string]string{"body": body}, nil)
 }
 
 func (g *GitHub) Comments(ctx context.Context, pr int) ([]IssueComment, error) {

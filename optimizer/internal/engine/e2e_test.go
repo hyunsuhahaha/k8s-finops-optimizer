@@ -83,6 +83,7 @@ type fakeGH struct {
 	prs      []*gitops.PR
 	comments map[int][]string
 	chartTar []byte
+	edits    int
 }
 
 func (f *fakeGH) addPR(title, ref, body string, merged bool) *gitops.PR {
@@ -102,7 +103,9 @@ func (f *fakeGH) bodies(n int) []string {
 	return append([]string(nil), f.comments[n]...)
 }
 
+// Comment IDs are prNumber*1000 + index + 1, so PATCH /issues/comments/{id} finds its slot.
 var (
+	reEdit     = regexp.MustCompile(`^/issues/comments/(\d+)$`)
 	rePulls    = regexp.MustCompile(`^/pulls/(\d+)$`)
 	reComments = regexp.MustCompile(`^/issues/(\d+)/comments$`)
 )
@@ -165,10 +168,20 @@ func (f *fakeGH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out := []gitops.IssueComment{}
-		for _, b := range f.comments[n] {
-			out = append(out, gitops.IssueComment{Body: b})
+		for i, b := range f.comments[n] {
+			out = append(out, gitops.IssueComment{ID: int64(n*1000 + i + 1), Body: b})
 		}
 		reply(out)
+	case r.Method == "PATCH" && reEdit.MatchString(p):
+		id, _ := strconv.Atoi(reEdit.FindStringSubmatch(p)[1])
+		n, i := id/1000, id%1000-1
+		if i < 0 || i >= len(f.comments[n]) {
+			http.NotFound(w, r)
+			return
+		}
+		f.comments[n][i] = in["body"].(string)
+		f.edits++
+		reply(map[string]any{})
 	case r.Method == "GET" && strings.HasPrefix(p, "/tarball/"):
 		_, _ = w.Write(f.chartTar)
 	default:

@@ -4,7 +4,7 @@ env:
   CPU_WORK_MS: "5"
   BG_CPU_MILLI: "10"
   BASE_MEM_MIB: "32"
-  EXPERIMENT_RUN: "3" # bumped to start a fresh observation window (new ReplicaSet)
+  EXPERIMENT_RUN: "4" # bumped to start a fresh observation window (new ReplicaSet)
 resources:
   requests:
     cpu: 400m

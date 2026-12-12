@@ -113,3 +113,35 @@ func mustMeta(t *testing.T, h *harness) *PRMeta {
 	}
 	return m
 }
+
+// Still stale with worse numbers: the existing warning is rewritten in place (no second comment),
+// keeping when it was first flagged; unchanged numbers cause no edit.
+func TestRecheckUpdatesStaleCommentInPlace(t *testing.T) {
+	h := newOpenPRHarness(t)
+	h.prom.set(400, 40)
+	first := h.recheck(t)
+	if len(first) != 1 || first[0].State != "stale" {
+		t.Fatalf("want stale, got %+v", first)
+	}
+	h.recheck(t) // same numbers
+	if h.gh.edits != 0 {
+		t.Fatalf("unchanged evidence must not edit the comment (%d edits)", h.gh.edits)
+	}
+
+	h.prom.set(700, 40)
+	rs := h.recheck(t)
+	if len(rs) != 1 || h.gh.edits != 1 {
+		t.Fatalf("want the one warning edited in place, got %d recheck comments and %d edits", len(rs), h.gh.edits)
+	}
+	if strings.Join(rs[0].Reasons, "") == strings.Join(first[0].Reasons, "") {
+		t.Fatalf("reasons were not updated: %q", rs[0].Reasons)
+	}
+	if !rs[0].Since.Equal(first[0].Since) || rs[0].Since.IsZero() {
+		t.Fatalf("since must keep the first flag time: first %v, now %v", first[0].Since, rs[0].Since)
+	}
+
+	h.prom.set(50, 40) // recovery is still a new comment, so watchers are notified
+	if rs := h.recheck(t); len(rs) != 2 || rs[1].State != "ok" {
+		t.Fatalf("want a new ok comment after recovery, got %+v", rs)
+	}
+}

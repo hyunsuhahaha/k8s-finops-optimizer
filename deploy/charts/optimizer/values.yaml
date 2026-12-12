@@ -1,6 +1,6 @@
 image:
   repository: finops/optimizer
-  tag: 0.5.0
+  tag: 0.5.1
   pullPolicy: IfNotPresent
 githubSecret: optimizer-github   # created by Terraform; key GITHUB_TOKEN
 # limits leave room for k6 (automatic validation runs it inside this pod)

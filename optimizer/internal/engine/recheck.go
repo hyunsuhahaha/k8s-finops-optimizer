@@ -24,7 +24,8 @@ var recheckRe = regexp.MustCompile(`<!-- finops-recheck (\{.*?\}) -->`)
 type RecheckResult struct {
 	State   string    `json:"state"` // "ok" | "stale" | "unknown" (not enough data to judge)
 	Reasons []string  `json:"reasons,omitempty"`
-	At      time.Time `json:"at"`
+	At      time.Time `json:"at"`              // when these reasons were computed
+	Since   time.Time `json:"since,omitempty"` // when the PR first became stale (kept across in-place updates)
 	Window  string    `json:"window,omitempty"`
 }
 
@@ -121,6 +122,9 @@ func recheckComment(r RecheckResult, prev *RecheckResult) string {
 	if r.State == "stale" {
 		b.WriteString("## ⚠️ Evidence changed — do not merge as is\n\n")
 		fmt.Fprintf(&b, "Re-analysis (window %s) no longer supports this PR:\n\n", r.Window)
+		if !r.Since.IsZero() && r.At.Sub(r.Since) > time.Second {
+			fmt.Fprintf(&b, "_Flagged since %s, updated %s with the latest numbers._\n\n", r.Since.Format("15:04Z"), r.At.Format("15:04Z"))
+		}
 		for _, s := range r.Reasons {
 			fmt.Fprintf(&b, "- %s\n", s)
 		}
@@ -158,16 +162,37 @@ func (e *Engine) recheckPass(ctx context.Context) error {
 		if err != nil {
 			continue
 		}
-		bodies := make([]string, len(cs))
-		for i, c := range cs {
-			bodies[i] = c.Body
+		var prev *RecheckResult
+		var prevID int64
+		for _, c := range cs {
+			if p := lastRecheck([]string{c.Body}); p != nil {
+				prev, prevID = p, c.ID
+			}
 		}
-		prev := lastRecheck(bodies)
 		prevState := "ok"
 		if prev != nil {
 			prevState = prev.State
 		}
-		// comment only on ok <-> stale transitions (a fresh PR counts as ok); "unknown" changes nothing
+		if r.State == "stale" {
+			r.Since = r.At
+			if prev != nil && prev.State == "stale" {
+				r.Since = prev.Since
+				if r.Since.IsZero() {
+					r.Since = prev.At
+				}
+			}
+		}
+		// Still stale but for different numbers/reasons: rewrite the existing warning in place, so the
+		// PR shows the current evidence without a new notification on every poll.
+		if r.State == "stale" && prevState == "stale" && prevID != 0 && strings.Join(r.Reasons, "\n") != strings.Join(prev.Reasons, "\n") {
+			if err := e.GH.EditComment(ctx, prevID, recheckComment(r, prev)); err != nil {
+				log.Printf("recheck: updating comment on PR #%d: %v", pr.Number, err)
+			} else {
+				log.Printf("recheck: PR #%d still stale, comment updated (%s)", pr.Number, strings.Join(r.Reasons, "; "))
+			}
+			continue
+		}
+		// new comments only on ok <-> stale transitions (a fresh PR counts as ok); "unknown" changes nothing
 		if r.State == "unknown" || r.State == prevState || (r.State == "ok" && prev == nil) {
 			continue
 		}

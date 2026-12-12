@@ -1,0 +1,12 @@
+replicaCount: 2
+env:
+  CPU_WORK_MS: "4"
+  BG_CPU_MILLI: "60"
+  BASE_MEM_MIB: "48"
+resources:
+  requests:
+    cpu: 1000m
+    memory: 512Mi
+  limits:
+    cpu: 2000m
+    memory: 1024Mi

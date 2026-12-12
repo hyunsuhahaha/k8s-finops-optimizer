@@ -1,0 +1,5 @@
+apiVersion: v2
+name: testapp
+description: Standard single-container stateless chart supported by the optimizer (MVP)
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,18 @@
+image:
+  repository: finops/testapp
+  tag: 0.1.0
+  pullPolicy: IfNotPresent
+replicaCount: 1
+env: {}
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilization: 70

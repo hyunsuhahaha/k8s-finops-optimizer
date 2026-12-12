@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: worker
+  namespace: argocd
+  labels: { finops.io/workload: "true" }
+spec:
+  project: default
+  destination: { server: https://kubernetes.default.svc, namespace: workloads }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+  source:
+    repoURL: https://github.com/hyunsuhahaha/k8s-finops-optimizer.git
+    targetRevision: main
+    path: deploy/charts/testapp
+    helm:
+      releaseName: worker
+      valueFiles: [../../workloads/worker/values.yaml]

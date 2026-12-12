@@ -1,0 +1,12 @@
+replicaCount: 1
+env:
+  BASE_MEM_MIB: "200"
+  REQ_MEM_KIB: "512"
+  BG_CPU_MILLI: "20"
+resources:
+  requests:
+    cpu: 400m
+    memory: 320Mi
+  limits:
+    cpu: 800m
+    memory: 320Mi

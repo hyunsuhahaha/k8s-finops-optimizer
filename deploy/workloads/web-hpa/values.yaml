@@ -1,0 +1,11 @@
+env:
+  BG_CPU_MILLI: "30"
+resources:
+  requests:
+    cpu: 600m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi
+hpa:
+  enabled: true

@@ -1,5 +1,5 @@
 # A/B twin of checkout-api at the proposed 300m request, for calibration only. Not registered with the optimizer.
-replicaCount: 1
+replicaCount: 0
 env:
   CPU_WORK_MS: "5"
   BG_CPU_MILLI: "10"
@@ -12,7 +12,5 @@ resources:
     cpu: 1000m
     memory: 256Mi
 nodeSelector:
-  kubernetes.io/hostname: k3d-exp-0
-# dedicated experiment node (2 physical cores via cpuset, tainted so only experiment pods land here)
-tolerations:
-  - { key: finops.io/experiment, operator: Exists, effect: NoSchedule }
+  kubernetes.io/hostname: k3d-finops-agent-0
+# E6 ran on a dedicated 2-core node (k3d-exp-0, removed afterwards); see docs/05-experiments.md

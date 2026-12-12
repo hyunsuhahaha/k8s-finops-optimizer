@@ -422,3 +422,5 @@ g:hover > .hit.active, .hit.active { fill: var(--hover); }
   .side-foot { display: none; }
   .page { padding: 16px; }
 }
+.running-note { margin: 6px 0 0; font-size: 12.5px; color: var(--info-ink); }
+.pr .alert { margin-top: 10px; }

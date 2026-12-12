@@ -65,6 +65,9 @@ export interface PRStatus {
   argo?: { app: string; sync: string; health: string; revision: string; error?: string }
   applied?: boolean; appliedNote?: string
   validations: { result: ValidationResult; url: string; created: string }[]
+  baseline?: LoadResult
+  running?: 'baseline' | 'validation'
+  autoRevertPr?: number
 }
 
 export interface Config {

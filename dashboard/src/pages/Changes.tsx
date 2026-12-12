@@ -20,26 +20,35 @@ const ko: Record<string, string> = {
   'live requests differ from PR (superseded or not yet synced)': '클러스터 값이 PR과 다름 (이후 변경으로 대체됐거나 아직 동기화 전)',
   'Single-machine k3d results are noisy and do not prove safety for all production conditions.': '단일 머신 k3d 결과는 편차가 크며, 모든 운영 조건에서의 안전을 증명하지 않습니다.',
 }
-const tr = (s?: string) => (s ? L(ko[s] ?? s, s) : s)
+const tr = (s?: string) => {
+  if (!s) return s
+  const m = /^Revert check: compared with the baseline measured before PR #(\d+)/.exec(s)
+  if (m) return L(`원복 확인: PR #${m[1]} 전에 측정한 기준값(이 원복이 되돌리는 값)과 비교했습니다. 단일 머신 k3d 결과는 편차가 크며, 모든 운영 조건에서의 안전을 증명하지 않습니다.`, s)
+  return L(ko[s] ?? s, s)
+}
 
 function lifecycle(s: PRStatus, all: PRStatus[]): { label: string; state: StepState; note?: string }[] {
   const merged = !!s.pr.merged_at
   const closed = s.pr.state === 'closed' && !merged
   const last = s.validations[s.validations.length - 1]?.result
   const revertedBy = all.find((x) => x.meta?.revertOf === s.pr.number)
+  const auto = all.find((x) => x.pr.number === s.meta?.revertOf)?.autoRevertPr === s.pr.number
   if (s.meta?.kind === 'revert') {
     return [
-      { label: L('Revert PR', 'Revert PR'), state: 'done' },
+      { label: auto ? L('자동 Revert PR', 'Auto revert PR') : L('Revert PR', 'Revert PR'), state: 'done' },
       { label: L('머지', 'Merged'), state: merged ? 'done' : closed ? 'fail' : 'wait' },
       { label: L('Argo CD 동기화', 'Argo CD synced'), state: s.argo?.sync === 'Synced' && merged ? 'done' : 'wait' },
       { label: L('원래 값 복원', 'Restored'), state: s.applied ? 'done' : merged ? 'wait' : 'skip', note: tr(s.appliedNote) },
+      { label: s.running === 'validation' ? L('복구 검증 중…', 'Verifying recovery…') : L('복구 검증', 'Recovery verified'), state: last ? (last.passed ? 'done' : 'fail') : merged ? 'wait' : 'skip' },
     ]
   }
   return [
     { label: L('PR 생성', 'PR opened'), state: 'done' },
+    { label: s.running === 'baseline' ? L('기준 측정 중…', 'Measuring baseline…') : L('기준 측정', 'Baseline'), state: s.baseline ? 'done' : s.running === 'baseline' ? 'wait' : 'skip' },
     { label: closed ? L('머지 없이 닫힘', 'Closed without merge') : L('리뷰·머지', 'Reviewed & merged'), state: merged ? 'done' : closed ? 'fail' : 'wait' },
     { label: L('Argo CD 반영', 'Argo CD applied'), state: merged && (s.applied || revertedBy) ? 'done' : merged ? 'wait' : 'skip', note: tr(s.appliedNote) },
-    { label: L('k6 검증', 'k6 validated'), state: last ? (last.passed ? 'done' : 'fail') : merged ? 'wait' : 'skip' },
+    { label: s.running === 'validation' ? L('k6 검증 중…', 'Validating…') : L('k6 검증', 'k6 validated'), state: last ? (last.passed ? 'done' : 'fail') : merged ? 'wait' : 'skip' },
+    ...(s.autoRevertPr ? [{ label: L(`자동 원복 PR #${s.autoRevertPr}`, `Auto revert PR #${s.autoRevertPr}`), state: 'done' as StepState }] : []),
     { label: revertedBy ? L(`원복됨 (#${revertedBy.pr.number})`, `Reverted (#${revertedBy.pr.number})`) : L('유지', 'Kept'), state: revertedBy ? 'done' : merged && last?.passed ? 'done' : 'skip' },
   ]
 }
@@ -95,6 +104,9 @@ export function Changes({ store }: { store: Store }) {
                   </table>
                 )}
                 {s.applied === false && s.appliedNote && <p className="dim small">{tr(s.appliedNote)}</p>}
+                {s.running && <p className="running-note">● {s.running === 'baseline' ? L('k6로 변경 전 기준값을 측정하고 있습니다 (옵티마이저 파드 안에서 실행).', 'Measuring the baseline with k6 (run inside the optimizer pod).') : L('k6로 변경 후 성능을 측정하고 있습니다.', 'Measuring after the change with k6.')}</p>}
+                {s.baseline && !last && <p className="dim small">{L('기준값', 'Baseline')}: {s.baseline.cpuRequest} · {s.baseline.rateRps} rps · P95 {s.baseline.p95Ms.toFixed(1)}ms · {L('처리량', 'throughput')} {s.baseline.throughputRps.toFixed(1)} rps · {L('머지·반영 후 자동으로 같은 조건에서 비교합니다.', 'compared automatically under the same profile after merge and sync.')}</p>}
+                {s.autoRevertPr && <div className="alert crit">↩ {L(`검증 실패로 옵티마이저가 Revert PR #${s.autoRevertPr}을 자동으로 열었습니다. 머지는 사람이 결정합니다.`, `Validation failed, so the optimizer opened revert PR #${s.autoRevertPr}. Merging it is a human decision.`)}</div>}
                 {last && (
                   <div className="validation">
                     <div className="validation-h">

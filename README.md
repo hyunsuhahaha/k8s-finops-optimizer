@@ -16,6 +16,80 @@ Prometheus ─► recommend (P95×1.2 CPU, max WS×1.25 mem, ≤25%/step)
 The optimizer has **read-only** cluster RBAC and no database: state is rebuilt from Kubernetes, Prometheus,
 Git, GitHub PRs and Argo CD on every request.
 
+## How it works
+
+**In one line:** the cluster is whatever Git says it is (GitOps); the optimizer only *proposes* changes to Git.
+It never writes to the cluster.
+
+### What it changes — and what it doesn't
+It lowers a workload's **reservation** (`resources.requests`), the CPU/memory the scheduler sets aside for it
+whether it is used or not. It does not change what the app actually consumes, does not touch `limits`, and does
+not remove nodes. Freed reservation lets more pods fit on the same nodes; money is saved only if nodes are later
+removed, so the tool reports cores and bytes, never currency.
+
+### 1. Install it into the cluster (there is no "add cluster" screen)
+The optimizer runs **inside** the cluster it optimizes, one instance per cluster, deployed by Argo CD from
+[`deploy/charts/optimizer`](deploy/charts/optimizer).
+- Kubernetes: its own ServiceAccount with **read-only** RBAC (get/list/watch; no Secrets, no writes).
+  Run locally, it falls back to your kubeconfig.
+- Metrics: the in-cluster Prometheus URL from its config.
+- GitHub: a token scoped to the GitOps repository, mounted from a Secret.
+- Terraform is used only to bootstrap this (namespaces, Argo CD, the Secrets, the root app). It is **not** what PRs change.
+
+### 2. Register workloads explicitly (opt-in)
+A Deployment can only get PRs if the config says which Git file controls it —
+[`deploy/platform/optimizer-values.yaml`](deploy/platform/optimizer-values.yaml):
+
+```yaml
+workloads:
+  - namespace: workloads
+    deployment: backend-api
+    valuesFile: deploy/workloads/backend-api/values.yaml   # the file a PR edits
+    containers: { app: resources.requests }                # the key path inside it, per container
+    chartPath: deploy/charts/testapp                       # used to render before/after
+    releaseName: backend-api
+    argoApp: backend-api                                   # used to confirm the sync
+```
+Unregistered Deployments are still analysed, but shown as *unregistered* and never get a PR.
+StatefulSets, DaemonSets and system namespaces are excluded.
+
+### 3. Analyse on demand (no database)
+Every dashboard load or *Re-analyse* reads live state and recomputes:
+- **Kubernetes API** — Deployments, pods, current requests/limits, HPA/VPA, rollout state.
+- **Prometheus** — CPU/memory usage over the observation window, throttling, OOM kills, restarts.
+- **GitHub / Argo CD** — the values in Git, open PRs, sync status (drift check).
+
+Recommendation: CPU = P95 × 1.2, memory = peak working set × 1.25, at most −25 % per step, never increased by a PR.
+Then the safety guard runs; any failed check blocks the PR (details in [docs/](docs)).
+
+### 4. "Create PR"
+1. Re-analyse and re-run the safety guard (state may have changed since the page loaded).
+2. Read `values.yaml` from `main` through the GitHub API and change only the request numbers:
+   ```diff
+    resources:
+      requests:
+   -    cpu: 750m
+   -    memory: 384Mi
+   +    cpu: 570m
+   +    memory: 288Mi
+      limits:            # untouched
+   ```
+3. `helm template` the chart with the old and new values and compare. If anything other than
+   `resources.requests` would change, abort.
+4. Commit to a new branch and open a PR whose body carries the evidence: usage stats, the arithmetic,
+   every safety check and the risks. **Then stop. A human reviews and merges; there is no auto-merge.**
+
+### 5. After the merge
+- Argo CD syncs the change; pods roll with the new requests.
+- The optimizer confirms the live requests equal the PR's values and the rollout finished.
+- k6 runs the same load profile as before the change and compares throughput, P95 latency and error rate.
+  The result is posted as a PR comment.
+- If it should be undone, *Revert* opens a PR restoring the previous values — same Git → merge → Argo CD path,
+  never `kubectl patch` or `rollout undo`.
+
+**Prerequisite:** the target app must be deployed from Helm values in Git via Argo CD. An app applied by hand with
+`kubectl` has no Git file to change, so the optimizer can analyse it but cannot open a PR for it.
+
 ## Layout
 | Path | What |
 |---|---|
